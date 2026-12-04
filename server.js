@@ -5,6 +5,7 @@ const objectiveRoutes = require("./routes/objective");
 const docsRoutes = require("./routes/docs");
 const User = require("./models/User");
 const pdfRoutes = require("./routes/pdfs");
+const liveChat = require("./sockets/liveChat");
 
 const Product = require("./models/Product");
 const Group = require("./models/Group");
@@ -94,6 +95,7 @@ app.use("/", chatRoutes);
 app.use("/", marketRoutes);
 app.use("/", liveRoutes);
 chatRoutes.setSocketIO(io);
+liveChat.init(io);
 app.use('/admin', csvRoutes);
 app.use("/objectivequizes", objectiveRoutes);
 

@@ -128,4 +128,14 @@ async function countSpeakers(roomName, hostIdentity) {
 
 }
 
-module.exports = { publicUrl, makeToken, createRoom, deleteRoom, setSpeaker, countSpeakers };
+
+// Forces a person out of the class
+async function removeParticipant(roomName, identity) {
+
+    const api = await roomApi();
+
+    return api.room.removeParticipant(roomName, identity);
+
+}
+
+module.exports = { publicUrl, makeToken, createRoom, deleteRoom, setSpeaker, countSpeakers, removeParticipant };

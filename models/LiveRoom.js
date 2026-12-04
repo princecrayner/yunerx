@@ -16,6 +16,9 @@ const LiveRoomSchema = new mongoose.Schema({
 
     // the class closes by itself at this time
     expiresAt: { type: Date, required: true },
+    
+    // students the host removed (they cannot come back into this class)
+    removed: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
 
     endedAt: { type: Date, default: null }
 

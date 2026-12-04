@@ -9,6 +9,7 @@ const requireActive = require("../middleware/requireActive");
 const livekit = require("../services/livekit");
 const { timeAgo } = require("../utils/marketHelpers");
 const mongoose = require("mongoose");
+const liveChat = require("../sockets/liveChat");
 
 const MAX_PARTICIPANTS = Number(process.env.LIVE_MAX_PARTICIPANTS) || 25;
 const MAX_ROOMS = Number(process.env.LIVE_MAX_ROOMS) || 2;
@@ -27,6 +28,10 @@ async function endRoom(room) {
 
     await room.save();
 
+    // the chat is told first, so students see "This class has ended"
+    liveChat.closeRoom(room.code);
+
+    // disconnects everyone still inside
     try {
         await livekit.deleteRoom(room.code);
     } catch (error) {
@@ -232,6 +237,7 @@ router.get("/live/:code", async (req, res) => {
 // JOIN: a pass for this person (the host may publish, everyone else only watches)
 // =====================================================
 
+
 router.post("/live/:code/token", requireActive, async (req, res) => {
 
     try {
@@ -254,17 +260,25 @@ router.post("/live/:code/token", requireActive, async (req, res) => {
         }
 
         const userId = String(req.session.user._id);
+
+        // a student the host removed cannot come back
+        if ((room.removed || []).some((id) => String(id) === userId)) {
+            return res.status(403).json({ error: "You were removed from this class." });
+        }
+
         const isHost = String(room.hostId) === userId;
 
         const user = await User.findById(userId).select("username").lean();
 
+        // A short-lived pass: people already inside stay connected (LiveKit renews their pass),
+        // but a removed student's old pass stops working quickly.
         const token = await livekit.makeToken({
             identity: userId,
             name: user.username,
             room: room.code,
             canPublish: isHost,
             canUpdateOwnMetadata: !isHost,     // students use it to raise their hand
-            ttl: Math.max(60, Math.floor((room.expiresAt.getTime() - Date.now()) / 1000))
+            ttl: 10 * 60
         });
 
         res.set("Cache-Control", "no-store");
@@ -280,6 +294,7 @@ router.post("/live/:code/token", requireActive, async (req, res) => {
     }
 
 });
+
 
 
 // =====================================================
@@ -396,5 +411,68 @@ router.post("/live/:code/speakers", requireActive, async (req, res) => {
     }
 
 });
+
+
+// =====================================================
+// THE HOST REMOVES A STUDENT (chosen from one of their chat messages)
+// =====================================================
+
+router.post("/live/:code/remove", requireActive, async (req, res) => {
+
+    try {
+
+        const code = String(req.params.code);
+
+        if (!CODE_PATTERN.test(code)) {
+            return res.status(404).json({ error: "Class not found." });
+        }
+
+        const room = await LiveRoom.findOne({ code });
+
+        if (!room || room.status !== "live") {
+            return res.status(410).json({ error: "This class has ended." });
+        }
+
+        const userId = String(req.session.user._id);
+
+        if (String(room.hostId) !== userId) {
+            return res.status(403).json({ error: "Only the host can remove someone." });
+        }
+
+        const targetId = liveChat.senderOf(room.code, String(req.body.messageId || ""));
+
+        if (!targetId) {
+            return res.status(404).json({ error: "That message has already gone." });
+        }
+
+        if (targetId === userId) {
+            return res.status(400).json({ error: "You cannot remove yourself." });
+        }
+
+        // first, so they cannot get a new pass even for a moment
+        await LiveRoom.updateOne({ _id: room._id }, { $addToSet: { removed: targetId } });
+
+        try {
+            await livekit.removeParticipant(room.code, targetId);
+        } catch (error) {
+            // they may already have left the video
+        }
+
+        await liveChat.kick(room.code, targetId);
+
+        liveChat.purgeUser(room.code, targetId);
+
+        res.json({ success: true });
+
+    } catch (error) {
+
+        console.error("Remove student error:", error);
+
+        res.status(500).json({ error: "Something went wrong. Please try again." });
+
+    }
+
+});
+
 
 module.exports = router;

@@ -113,6 +113,29 @@ body {
 .status { display: flex; justify-content: space-between; gap: 10px; color: #9aa6d6; font-size: 13px; }
 .speaking { color: #b7f5c9; font-size: 13px; min-height: 16px; }
 
+
+/* class chat */
+
+.chat { background: #111936; border-radius: 14px; padding: 14px; }
+.chat h3 { margin: 0 0 8px; font-size: 15px; }
+
+.chat-list { height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+
+.chat-row { font-size: 14px; line-height: 1.4; word-break: break-word; background: #1a2347; border-radius: 10px; padding: 7px 10px; }
+.chat-row b { color: #8fa8ff; }
+.chat-row b.host { color: #fbbf24; }
+
+.chat-tools { float: right; display: inline-flex; gap: 6px; margin-left: 8px; }
+.chat-tools button { border: none; border-radius: 6px; padding: 3px 8px; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; background: #2a3566; color: #fff; }
+.chat-tools button.danger { background: #e11d48; }
+
+.chat-form { display: flex; gap: 8px; margin-top: 10px; }
+.chat-form input { flex: 1; min-width: 0; padding: 12px; border: none; border-radius: 10px; font-size: 16px; font-family: inherit; background: #1d2750; color: #fff; outline: none; }
+.chat-form input::placeholder { color: #7683b5; }
+.chat-form .btn { padding: 12px 18px; }
+
+.chat-note { margin: 8px 0 0; min-height: 16px; color: #ff8a9b; font-size: 13px; }
+
 </style>
 
 </head>
@@ -189,6 +212,22 @@ body {
         </section>
 
     <% } %>
+    
+    
+     <section class="chat" id="chat" hidden>
+
+        <h3>💬 Class chat</h3>
+
+        <div class="chat-list" id="chatList"></div>
+
+        <form class="chat-form" id="chatForm" autocomplete="off">
+            <input type="text" id="chatInput" maxlength="300" placeholder="Type a message…">
+            <button type="submit" class="btn btn-blue">Send</button>
+        </form>
+
+        <p class="chat-note" id="chatNote"></p>
+
+    </section>
 
     <button type="button" class="audio-btn" id="audioBtn" hidden>🔊 Tap to hear the class</button>
 
@@ -202,6 +241,8 @@ body {
     <div id="audioBox"></div>
 
 </main>
+
+<script src="/socket.io/socket.io.js"></script>
 
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.20.2/dist/livekit-client.umd.min.js"></script>
 
@@ -742,7 +783,11 @@ body {
         if (studentBar) studentBar.hidden = true;
         if (hostPanel) hostPanel.hidden = true;
 
-        if (!leaving) {
+        if (removedFromClass) {
+           setGate("You were removed from this class", "The host removed you, so you cannot come back to this class.", "");
+        } else if (classEnded) {
+            setGate("This class has ended", "Ask the host to start a new one.", "");
+        } else if (!leaving) {
             setGate("You were disconnected", "The class may have ended, or your connection dropped.", "Rejoin");
         }
 
@@ -861,6 +906,7 @@ body {
             // a second check in case a permission change arrives without an event
             clearInterval(permTimer);
             permTimer = setInterval(syncSpeakerState, 2000);
+            joinChat();
 
         } catch (error) {
 
@@ -988,6 +1034,243 @@ body {
         });
 
     }
+
+
+
+    // ---------- class chat ----------
+
+    let classEnded = false;
+    let removedFromClass = false;
+
+    const chatBox = $("chat");
+    const chatList = $("chatList");
+    const chatForm = $("chatForm");
+    const chatInput = $("chatInput");
+    const chatNote = $("chatNote");
+
+    const socket = window.io ? window.io() : null;
+
+    function nearBottom() {
+        return chatList.scrollHeight - chatList.scrollTop - chatList.clientHeight < 60;
+    }
+
+    function addMessage(message) {
+
+        const stick = nearBottom();
+
+        const row = document.createElement("div");
+        row.className = "chat-row";
+        row.dataset.id = message.id;
+
+        if (IS_HOST && !message.host) {
+
+            const tools = document.createElement("span");
+            tools.className = "chat-tools";
+
+            const del = document.createElement("button");
+            del.type = "button";
+            del.dataset.act = "delete";
+            del.textContent = "Delete";
+
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "danger";
+            remove.dataset.act = "remove";
+            remove.textContent = "Remove";
+
+            tools.appendChild(del);
+            tools.appendChild(remove);
+            row.appendChild(tools);
+
+        }
+
+        const who = document.createElement("b");
+        who.className = message.host ? "host" : "";
+        who.textContent = message.name + (message.host ? " (host)" : "");
+
+        const text = document.createElement("span");
+        text.textContent = " " + message.text;
+
+        row.appendChild(who);
+        row.appendChild(text);
+
+        chatList.appendChild(row);
+
+        while (chatList.children.length > 200) {
+            chatList.removeChild(chatList.firstChild);
+        }
+
+        if (stick) {
+            chatList.scrollTop = chatList.scrollHeight;
+        }
+
+    }
+
+    function handleRemoved() {
+
+        removedFromClass = true;
+
+        if (room) {
+            room.disconnect();
+        } else {
+            setGate("You were removed from this class", "The host removed you, so you cannot come back to this class.", "");
+        }
+
+    }
+
+    function joinChat() {
+
+        if (!socket || !room) {
+            return;
+        }
+
+        socket.emit("liveJoin", { code: CODE }, (reply) => {
+
+            if (!reply) {
+                return;
+            }
+
+            if (reply.removed) {
+                handleRemoved();
+                return;
+            }
+
+            if (reply.ended) {
+                return;
+            }
+
+            if (reply.error) {
+                chatNote.textContent = reply.error;
+                return;
+            }
+
+            chatNote.textContent = "";
+            chatBox.hidden = false;
+            chatList.innerHTML = "";
+
+            (reply.history || []).forEach(addMessage);
+
+            chatList.scrollTop = chatList.scrollHeight;
+
+        });
+
+    }
+
+    if (socket) {
+
+        socket.on("liveMessage", addMessage);
+
+        socket.on("liveMessageDeleted", (data) => {
+
+            const row = chatList.querySelector('[data-id="' + data.id + '"]');
+
+            if (row) {
+                row.remove();
+            }
+
+        });
+
+        socket.on("liveChatNotice", (text) => {
+
+            chatNote.textContent = text;
+
+            setTimeout(() => { chatNote.textContent = ""; }, 2500);
+
+        });
+
+        socket.on("liveRemoved", handleRemoved);
+
+        socket.on("liveEnded", () => {
+
+            classEnded = true;
+
+            if (!room) {
+                setGate("This class has ended", "Ask the host to start a new one.", "");
+            }
+
+        });
+
+        // after a dropped connection the server must be told again
+        socket.on("connect", joinChat);
+
+    }
+
+    chatForm.addEventListener("submit", (event) => {
+
+        event.preventDefault();
+
+        const text = chatInput.value.trim();
+
+        if (!text || !socket || !room) {
+            return;
+        }
+
+        socket.emit("liveChat", { text: text });
+
+        chatInput.value = "";
+
+    });
+
+    // the host's buttons on a message
+    chatList.addEventListener("click", async (event) => {
+
+        const button = event.target.closest("[data-act]");
+
+        if (!button || !IS_HOST) {
+            return;
+        }
+
+        const row = button.closest(".chat-row");
+        const id = row.dataset.id;
+
+        if (button.dataset.act === "delete") {
+
+            socket.emit("liveDelete", { id: id });
+
+            return;
+
+        }
+
+        const name = row.querySelector("b").textContent;
+
+        if (!confirm("Remove " + name + " from this class? They will not be able to come back.")) {
+            return;
+        }
+
+        button.disabled = true;
+
+        try {
+
+            const response = await fetch("/live/" + CODE + "/remove", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ messageId: id }),
+                credentials: "same-origin"
+            });
+
+            let data = {};
+
+            try {
+                data = await response.json();
+            } catch (e) {}
+
+            if (!response.ok) {
+                throw new Error(data.error || "Could not remove that student.");
+            }
+
+            chatNote.textContent = "";
+
+        } catch (error) {
+
+            chatNote.textContent = error instanceof TypeError
+                ? "Could not reach the server. Check your connection and try again."
+                : error.message;
+
+            button.disabled = false;
+
+        }
+
+    });
 
 
     // ---------- first screen ----------
