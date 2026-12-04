@@ -231,6 +231,10 @@
                             <i class='bx bx-check-circle'></i>
                             <%= product.status === "sold" ? "Mark as available" : "Mark as sold" %>
                         </button>
+                        
+           <% if (product.status === "suspended") { %>
+           <div class="sold-banner">Hidden: this seller is suspended. Only admins can see this page.</div>
+           <% } %>
 
                         <button type="button" class="mk-btn mk-btn-red" id="deleteBtn">
                             <i class='bx bx-trash'></i> Delete
@@ -240,7 +244,7 @@
 
                     <p class="owner-msg" id="ownerMsg"></p>
 
-                <% } else if (product.status === "sold") { %>
+                <% } else if (product.status === "sold" || product.status === "suspended") { %>
 
                     <p class="owner-note">This item is no longer available.</p>
 

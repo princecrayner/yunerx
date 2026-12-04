@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 const Product = require("../models/Product");
-const { formatPrice } = require("../utils/marketHelpers");
+const { productCard } = require("../utils/marketHelpers");
 
 const Group = require("../models/Group");
 
@@ -181,22 +181,49 @@ router.get("/chat/:username", async (req, res) => {
                 { sender: currentUser, receiver: otherUser },
                 { sender: otherUser, receiver: currentUser }
             ]
-        }).sort({ _id: 1 });
+        }).sort({ _id: 1 }).lean();
 
-        // Coming from "Message seller": start the chat with a ready-made question.
+        // The items that appear as cards inside the messages
+        const productIds = [...new Set(
+            messages.filter((m) => m.product).map((m) => String(m.product))
+        )];
+
+        if (productIds.length) {
+
+            const products = await Product.find({ _id: { $in: productIds } })
+                .select("title price images status")
+                .lean();
+
+            const cards = new Map(products.map((p) => [String(p._id), productCard(p)]));
+
+            messages.forEach((m) => {
+
+                if (m.product) {
+                    m.productCard = cards.get(String(m.product)) || null;
+                }
+
+            });
+
+        }
+
+        // Coming from "Message seller": the item rides along with the next message.
         // Only used when the item really belongs to the person being messaged.
+        let attach = null;
         let prefill = "";
 
         if (req.query.product && mongoose.isValidObjectId(req.query.product)) {
 
             const product = await Product.findById(req.query.product)
-                .select("title price sellerId")
+                .select("title price images status sellerId")
                 .lean();
 
             if (product && String(product.sellerId) === String(user._id)) {
 
-                prefill = 'Hi! Is "' + product.title + '" (' + formatPrice(product.price) + ") still available? " +
-                    req.protocol + "://" + req.get("host") + "/product/" + product._id;
+                attach = productCard(product);
+
+                if (attach) {
+                    prefill = 'Hi! Is "' + product.title + '" still available?';
+                }
 
             }
 
@@ -207,7 +234,8 @@ router.get("/chat/:username", async (req, res) => {
             currentUser,
             otherUser,
             user,
-            prefill
+            prefill,
+            attach
         });
 
     } catch (error) {
@@ -224,7 +252,6 @@ router.get("/chat/:username", async (req, res) => {
     }
 
 });
-
 
 
 // MARK PRIVATE MESSAGES AS SEEN

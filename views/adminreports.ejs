@@ -17,11 +17,13 @@ body { margin: 0; background: #f4f4f4; color: #1a1a1a; font-family: Arial, Helve
 .back { color: #3557c7; text-decoration: none; font-weight: 700; font-size: 14px; }
 
 h1 { margin: 10px 0 4px; font-size: 24px; }
+.sec { margin: 34px 0 12px; font-size: 20px; }
 
 .sub { margin: 0 0 18px; color: #667; font-size: 14px; }
 
-.empty { background: #fff; border-radius: 12px; padding: 40px 20px; text-align: center; color: #667; }
+.empty { background: #fff; border-radius: 12px; padding: 30px 20px; text-align: center; color: #667; }
 .empty[hidden] { display: none; }
+.empty p, .empty h3 { margin: 4px 0; }
 
 .card { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
 
@@ -51,8 +53,14 @@ h1 { margin: 10px 0 4px; font-size: 24px; }
 .btn-blue { background: #4169e1; color: #fff; }
 .btn-light { background: #eef2fb; color: #3557c7; }
 .btn-red { background: #dc2626; color: #fff; }
+.btn-dark { background: #111827; color: #fff; }
 
 .msg { color: #c0392b; font-size: 13px; margin: 8px 0 0; min-height: 16px; }
+
+.susp { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.susp-info { min-width: 0; }
+.susp-info b { display: block; font-size: 16px; word-break: break-word; }
+.susp-info small { color: #667; font-size: 12px; word-break: break-word; }
 
 </style>
 
@@ -77,7 +85,7 @@ h1 { margin: 10px 0 4px; font-size: 24px; }
 
         <% reports.forEach(function (r) { %>
 
-            <div class="card" data-id="<%= r.productId %>">
+            <div class="card" data-id="<%= r.productId %>" data-seller="<%= r.sellerId %>" data-seller-name="<%= r.sellerName %>">
 
                 <div class="row">
 
@@ -137,9 +145,37 @@ h1 { margin: 10px 0 4px; font-size: 24px; }
                         <button type="button" class="btn btn-red" data-action="remove">Remove listing</button>
                     <% } %>
 
+                    <button type="button" class="btn btn-dark" data-action="suspend" data-user="<%= r.sellerId %>">Suspend seller</button>
+
                 </div>
 
                 <p class="msg"></p>
+
+            </div>
+
+        <% }) %>
+
+    </div>
+
+
+    <h2 class="sec">🔒 Suspended accounts (<%= suspended.length %>)</h2>
+
+    <% if (!suspended.length) { %>
+        <div class="empty"><p>Nobody is suspended.</p></div>
+    <% } %>
+
+    <div id="suspList">
+
+        <% suspended.forEach(function (u) { %>
+
+            <div class="card susp">
+
+                <div class="susp-info">
+                    <b><%= u.username %></b>
+                    <small>Suspended <%= u.bannedAt ? timeAgo(u.bannedAt) : "earlier" %><%= u.bannedReason ? " · " + u.bannedReason : "" %></small>
+                </div>
+
+                <button type="button" class="btn btn-blue" data-action="unsuspend" data-user="<%= u._id %>">Unsuspend</button>
 
             </div>
 
@@ -157,9 +193,14 @@ h1 { margin: 10px 0 4px; font-size: 24px; }
     const empty = document.getElementById("empty");
     const list = document.getElementById("list");
 
-    async function post(url) {
+    async function post(url, body) {
 
-        const response = await fetch(url, { method: "POST", credentials: "same-origin" });
+        const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body || {}),
+            credentials: "same-origin"
+        });
 
         let data = {};
 
@@ -179,23 +220,65 @@ h1 { margin: 10px 0 4px; font-size: 24px; }
             return;
         }
 
-        const card = button.closest(".card");
-        const id = card.dataset.id;
         const action = button.dataset.action;
+        const card = button.closest(".card");
         const msg = card.querySelector(".msg");
 
-        if (action === "remove" && !confirm("Delete this listing and its photos? The seller cannot undo this.")) {
+        let url;
+        let body = {};
+        let message = function (text) { if (msg) { msg.textContent = text; } else { alert(text); } };
+
+        if (action === "dismiss" || action === "remove") {
+
+            if (action === "remove" && !confirm("Delete this listing and its photos? The seller cannot undo this.")) {
+                return;
+            }
+
+            url = "/admin/reports/" + card.dataset.id + "/" + action;
+
+        } else if (action === "suspend") {
+
+            const note = prompt(
+                "Suspend " + card.dataset.sellerName + "?\n\n" +
+                "They will be logged out, blocked from logging in, and all their listings will be hidden.\n\n" +
+                "Optional note (only admins see it):"
+            );
+
+            if (note === null) {
+                return;
+            }
+
+            url = "/admin/users/" + button.dataset.user + "/suspend";
+            body = { reason: note };
+
+        } else if (action === "unsuspend") {
+
+            if (!confirm("Let this person log in again? Their hidden listings will come back.")) {
+                return;
+            }
+
+            url = "/admin/users/" + button.dataset.user + "/unsuspend";
+
+        } else {
+
             return;
+
         }
 
         card.querySelectorAll("button").forEach((b) => { b.disabled = true; });
-        msg.textContent = "";
+        message("");
 
         try {
 
-            const result = await post("/admin/reports/" + id + "/" + action);
+            const result = await post(url, body);
 
             if (result.ok) {
+
+                // suspending changes several cards and the suspended list, so just reload
+                if (action === "suspend" || action === "unsuspend") {
+                    window.location.reload();
+                    return;
+                }
 
                 card.remove();
 
@@ -208,11 +291,11 @@ h1 { margin: 10px 0 4px; font-size: 24px; }
 
             }
 
-            msg.textContent = result.data.message || "Something went wrong.";
+            message(result.data.message || "Something went wrong.");
 
         } catch (error) {
 
-            msg.textContent = "Could not reach the server. Check your connection.";
+            message("Could not reach the server. Check your connection.");
 
         }
 

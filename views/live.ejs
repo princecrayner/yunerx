@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Live classes - Yunerx</title>
+
+<link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+
+<%- include('partials/market-styles') %>
+
+<style>
+
+.start-card { max-width: 640px; background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 3px 15px rgba(0,0,0,.06); }
+.start-card h3 { margin: 0 0 4px; font-size: 18px; }
+.start-card p { margin: 0 0 12px; color: #667; font-size: 13px; }
+
+.start-card input {
+    width: 100%; padding: 12px 14px; margin-bottom: 12px;
+    border: 2px solid #e3e8f5; border-radius: 12px;
+    font-size: 16px; font-family: inherit; outline: none;
+}
+
+.start-card input:focus { border-color: #4169e1; }
+
+.msg { margin: 10px 0 0; min-height: 18px; color: #c0392b; font-size: 14px; }
+
+.row-title { display: flex; align-items: center; justify-content: space-between; max-width: 640px; }
+.refresh { border: none; background: none; color: #3557c7; font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit; }
+
+.room-list { max-width: 640px; display: grid; gap: 12px; }
+
+.room-card { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 16px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+.room-dot { width: 12px; height: 12px; flex: none; border-radius: 50%; background: #e11d48; box-shadow: 0 0 0 4px rgba(225,29,72,.15); }
+.room-info { min-width: 0; flex: 1; }
+.room-info b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.room-info small { color: #778; font-size: 12px; }
+
+.empty-rooms { max-width: 640px; text-align: center; padding: 36px 20px; color: #778; background: #fff; border-radius: 16px; }
+.empty-rooms i { font-size: 48px; color: #9aa4c4; display: block; margin-bottom: 6px; }
+
+</style>
+
+</head>
+
+<body class="page-market">
+
+<header class="page-top">
+    <h1>Live classes</h1>
+</header>
+
+<main class="mk">
+
+    <div class="mk-head">
+        <button type="button" class="mk-back" id="backBtn" aria-label="Go back"><i class='bx bx-arrow-back'></i></button>
+        <h1>Live classes</h1>
+    </div>
+
+    <section class="start-card">
+
+        <h3>Start a class</h3>
+
+        <p>Up to <%= maxParticipants %> people. It closes by itself after <%= maxMinutes %> minutes.</p>
+
+        <input type="text" id="titleInput" maxlength="80" placeholder="e.g. Algebra revision, Level 100" autocomplete="off">
+
+        <button type="button" class="mk-btn mk-btn-blue mk-btn-block" id="startBtn">
+            <i class='bx bx-video'></i> Start class
+        </button>
+
+        <p class="msg" id="startMsg"></p>
+
+    </section>
+
+    <div class="row-title">
+        <h2 class="section-title">Happening now</h2>
+        <button type="button" class="refresh" id="refreshBtn">Refresh</button>
+    </div>
+
+    <% if (!rooms.length) { %>
+
+        <div class="empty-rooms">
+            <i class='bx bx-video-off'></i>
+            <p>No classes are live right now.</p>
+        </div>
+
+    <% } else { %>
+
+        <div class="room-list">
+
+            <% rooms.forEach(function (room) { %>
+
+                <div class="room-card">
+
+                    <span class="room-dot"></span>
+
+                    <div class="room-info">
+                        <b><%= room.title %></b>
+                        <small>
+                            <%= String(room.hostId._id) === myId ? "Your class" : "Hosted by " + room.hostId.username %>
+                            · started <%= timeAgo(room.createdAt) %>
+                        </small>
+                    </div>
+
+                    <a href="/live/<%= room.code %>" class="mk-btn mk-btn-blue">
+                        <%= String(room.hostId._id) === myId ? "Open" : "Join" %>
+                    </a>
+
+                </div>
+
+            <% }) %>
+
+        </div>
+
+    <% } %>
+
+</main>
+
+
+<%- include('partials/footer') %>
+
+<script>
+
+(function () {
+
+    const $ = (id) => document.getElementById(id);
+
+    const startBtn = $("startBtn");
+    const msg = $("startMsg");
+
+    $("backBtn").addEventListener("click", () => {
+
+        if (history.length > 1) {
+            history.back();
+        } else {
+            window.location.href = "/";
+        }
+
+    });
+
+    $("refreshBtn").addEventListener("click", () => window.location.reload());
+
+    startBtn.addEventListener("click", async () => {
+
+        const title = $("titleInput").value.trim();
+
+        if (title.length < 3) {
+            msg.textContent = "Give the class a title (at least 3 characters).";
+            return;
+        }
+
+        startBtn.disabled = true;
+        msg.textContent = "";
+
+        try {
+
+            const response = await fetch("/live/start", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ title: title }),
+                credentials: "same-origin"
+            });
+
+            let data = {};
+
+            try {
+                data = await response.json();
+            } catch (e) {}
+
+            if (response.status === 401 || data.loginRequired) {
+                window.location.href = "/login?redirect=/live";
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error(data.error || "Could not start the class.");
+            }
+
+            window.location.href = "/live/" + data.code;
+
+        } catch (error) {
+
+            msg.textContent = error instanceof TypeError
+                ? "Could not reach the server. Check your connection and try again."
+                : error.message;
+
+            startBtn.disabled = false;
+
+        }
+
+    });
+
+})();
+
+</script>
+
+<%- include('partials/serviceworker') %>
+
+</body>
+</html>

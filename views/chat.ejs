@@ -441,6 +441,35 @@
     color: white;
 }
         
+        
+/* item cards inside messages */
+
+.chat-product {
+    display: flex; align-items: center; gap: 10px;
+    background: #fff; color: #1a1a1a; border: 1px solid #e3e8f5;
+    border-radius: 10px; padding: 8px; margin-bottom: 8px; text-decoration: none;
+}
+
+.chat-product img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; flex: none; background: #e9edf7; }
+
+.chat-product-text { min-width: 0; display: flex; flex-direction: column; }
+.chat-product-text b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-product-text small { font-size: 12px; color: #3557c7; font-weight: 700; margin-top: 2px; }
+
+.chat-product.gone { color: #888; }
+
+/* the item waiting above the message box */
+
+.attach-bar { display: flex; align-items: center; gap: 8px; padding: 8px 14px 0; background: #fff; border-top: 1px solid #eee; flex-shrink: 0; }
+.attach-bar[hidden] { display: none; }
+
+.attach-card { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: #f1f3f7; border-radius: 12px; padding: 8px; text-decoration: none; color: #1a1a1a; }
+.attach-card img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; }
+.attach-text { min-width: 0; display: flex; flex-direction: column; }
+.attach-text b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.attach-text small { font-size: 12px; color: #3557c7; font-weight: 700; }
+
+.attach-remove { width: 32px; height: 32px; flex: none; border: none; border-radius: 50%; background: #f1f3f7; font-size: 16px; cursor: pointer; }        
 
     </style>
 
@@ -510,6 +539,7 @@
         data-sender="<%= msg.sender %>"
     >
 
+        <%- include('partials/chat-product-card', { msg: msg }) %>
         <%= msg.message %>
 
         <% if (msg.time) { %>
@@ -562,6 +592,20 @@
     <!-- =================================
          MESSAGE FORM
     ================================= -->
+    <div class="attach-bar" id="attachBar" hidden>
+
+        <a class="attach-card" id="attachLink" href="#">
+            <img id="attachImg" alt="">
+            <span class="attach-text">
+                <b id="attachTitle"></b>
+                <small id="attachPrice"></small>
+            </span>
+        </a>
+
+        <button type="button" class="attach-remove" id="attachRemove" aria-label="Remove item">✕</button>
+
+    </div>
+
 
     <form
         class="message-form"
@@ -721,6 +765,8 @@ messageForm.addEventListener(
 
             message: text,
 
+            product: window.attachedProductId || null,
+
             date: now.toLocaleDateString(),
 
             time: now.toLocaleTimeString()
@@ -735,6 +781,8 @@ messageForm.addEventListener(
 
 
         messageInput.value = "";
+
+        if (window.clearAttachment) window.clearAttachment();
 
         messageInput.focus();
 
@@ -803,7 +851,7 @@ socket.on(
 
         div.innerHTML = `
 
-            ${escapeHtml(data.message)}
+${window.cardHtml ? window.cardHtml(data.productCard) : ""}${escapeHtml(data.message)}
 
             <small class="message-time">
 
@@ -971,6 +1019,85 @@ confirmDeleteMessage.addEventListener("click", async () => {
     }
 
 });
+
+
+
+(function () {
+
+    const attached = <%- JSON.stringify(typeof attach !== "undefined" ? attach : null).replace(/</g, "\\u003c") %>;
+
+    const bar = document.getElementById("attachBar");
+
+    function esc(value) {
+
+        return String(value == null ? "" : value)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+
+    }
+
+    // the item that will be sent with the next message
+    window.attachedProductId = attached ? attached._id : null;
+
+    window.clearAttachment = function () {
+
+        window.attachedProductId = null;
+        bar.hidden = true;
+
+    };
+
+    // an item card for a message that arrives live
+    window.cardHtml = function (card) {
+
+        if (!card) {
+            return "";
+        }
+
+        return '<a class="chat-product" href="/product/' + encodeURIComponent(card._id) + '">' +
+            (card.image ? '<img src="' + esc(card.image) + '" alt="">' : "") +
+            '<span class="chat-product-text"><b>' + esc(card.title) + "</b><small>" +
+            esc(card.priceText) + (card.status === "sold" ? " · Sold" : "") +
+            "</small></span></a>";
+
+    };
+
+    if (attached) {
+
+        document.getElementById("attachTitle").textContent = attached.title;
+        document.getElementById("attachPrice").textContent = attached.priceText;
+        document.getElementById("attachLink").href = "/product/" + encodeURIComponent(attached._id);
+
+        const img = document.getElementById("attachImg");
+
+        if (attached.image) {
+            img.src = attached.image;
+        } else {
+            img.remove();
+        }
+
+        bar.hidden = false;
+
+    }
+
+    document.getElementById("attachRemove").addEventListener("click", window.clearAttachment);
+
+    // a long press that opened the delete popup must not also open the item
+    document.addEventListener("click", function (event) {
+
+        const popup = document.getElementById("deleteMessageOverlay");
+
+        if (popup && popup.classList.contains("show") && event.target.closest(".chat-product")) {
+            event.preventDefault();
+        }
+
+    }, true);
+
+})();
+
+
 
 
 </script>

@@ -12,6 +12,7 @@ const User = require("../models/User");
 
 const Favorite = require("../models/Favorite");
 const Report = require("../models/Report");
+const requireActive = require("../middleware/requireActive");
 
 const {
     CATEGORIES,
@@ -192,7 +193,7 @@ router.get("/sell", (req, res) => {
 });
 
 
-router.post("/sell", uploadPhotos, async (req, res) => {
+router.post("/sell", requireActive, uploadPhotos, async (req, res) => {
 
     if (!req.session.user) {
         return res.status(401).json({ loginRequired: true });
@@ -300,7 +301,7 @@ router.get("/product/:id/edit", async (req, res) => {
 });
 
 
-router.post("/product/:id/edit", uploadPhotos, async (req, res) => {
+router.post("/product/:id/edit", requireActive, uploadPhotos, async (req, res) => {
 
     if (!req.session.user) {
         return res.status(401).json({ loginRequired: true });
@@ -426,6 +427,16 @@ router.get("/product/:id", async (req, res) => {
         if (!product || !product.sellerId) {
             return res.status(404).send("Product not found.");
         }
+        
+        if (product.status === "suspended") {
+
+            const me = await User.findById(req.session.user._id).select("isAdmin").lean();
+
+            if (!me || me.isAdmin !== true) {
+                return res.status(404).send("Product not found.");
+            }
+
+        }
 
         const seller = product.sellerId;
 
@@ -482,7 +493,7 @@ router.get("/product/:id", async (req, res) => {
 // OWNER ACTIONS: mark as sold / available, delete
 // =====================================================
 
-router.post("/product/:id/status", async (req, res) => {
+router.post("/product/:id/status", requireActive, async (req, res) => {
 
     if (!req.session.user) {
         return res.status(401).json({ loginRequired: true });
@@ -517,7 +528,7 @@ router.post("/product/:id/status", async (req, res) => {
 
         // only the seller's own listing can match
         const product = await Product.findOneAndUpdate(
-            { _id: id, sellerId: userId },
+            { _id: id, sellerId: userId, status: { $in: ["available", "sold"] } },
             { status },
             { new: true }
         ).lean();
@@ -793,10 +804,10 @@ router.get("/user/:username", async (req, res) => {
 
         // only the public fields: never the email, phone or password
         const seller = await User.findOne({ username: req.params.username })
-            .select("username profileImage")
+            .select("username profileImage banned")
             .lean();
 
-        if (!seller) {
+        if (!seller || seller.banned) {
             return res.status(404).send("User not found.");
         }
 
@@ -957,7 +968,7 @@ router.get("/saved", async (req, res) => {
         // newest saved first; items that were deleted are skipped
         const items = favorites
             .map((favorite) => byId.get(String(favorite.productId)))
-            .filter(Boolean);
+            .filter((product) => product && product.status !== "suspended");
 
         res.render("saved", { items, ...helpers });
 

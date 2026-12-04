@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title><%= room.title %> - Live class</title>
+
+<link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+
+<style>
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+    margin: 0; display: flex; flex-direction: column;
+    background: #0b1020; color: #fff; font-family: Arial, Helvetica, sans-serif;
+}
+
+[hidden] { display: none !important; }
+
+.bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #111936; }
+
+.icon-btn {
+    width: 40px; height: 40px; flex: none; border: none; border-radius: 50%;
+    background: #1d2750; color: #fff; font-size: 22px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+}
+
+.bar-title { min-width: 0; flex: 1; }
+.bar-title b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-title small { color: #9aa6d6; font-size: 12px; }
+
+.live-badge { background: #e11d48; color: #fff; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 12px; letter-spacing: .5px; }
+
+.room {
+    flex: 1; min-height: 0; overflow-y: auto;
+    width: 100%; max-width: 1100px; margin: 0 auto; padding: 12px;
+    display: flex; flex-direction: column; gap: 12px;
+}
+
+.stage {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 70vh; flex: none;
+    background: #000; border-radius: 14px; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+}
+
+.stage video { flex: 1 1 0; min-width: 0; max-width: 100%; max-height: 100%; object-fit: contain; background: #000; }
+
+.stage-msg {
+    position: absolute; inset: 0; padding: 20px; text-align: center;
+    display: flex; align-items: center; justify-content: center;
+    color: #9aa6d6; font-size: 15px; pointer-events: none;
+}
+
+.gate { background: #111936; border-radius: 14px; padding: 22px; text-align: center; }
+.gate h2 { margin: 0 0 6px; font-size: 20px; }
+.gate p { margin: 0 0 16px; color: #9aa6d6; font-size: 14px; line-height: 1.5; }
+.gate .gate-msg { margin: 12px 0 0; min-height: 18px; color: #ff8a9b; font-size: 14px; }
+
+.btn { border: none; border-radius: 12px; padding: 14px 22px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; }
+.btn:disabled { opacity: .6; cursor: not-allowed; }
+.btn-blue { background: #4169e1; color: #fff; }
+.btn-red { background: #e11d48; color: #fff; }
+
+.controls { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.ctl {
+    width: 56px; height: 56px; border: none; border-radius: 50%;
+    background: #1d2750; color: #fff; font-size: 26px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+}
+
+.ctl.off { background: #e11d48; }
+
+/* students: raise hand and speak */
+
+.student-bar { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+.btn-hand { background: #1d2750; color: #fff; width: 100%; max-width: 360px; }
+.btn-hand.on { background: #f59e0b; color: #1a1a1a; }
+
+.speak-box { width: 100%; max-width: 360px; text-align: center; background: #12351f; border-radius: 14px; padding: 14px; }
+.speak-box p { margin: 0 0 10px; color: #b7f5c9; font-size: 14px; }
+.speak-box .btn { width: 100%; }
+
+/* host: who raised a hand, who is speaking */
+
+.host-panel { background: #111936; border-radius: 14px; padding: 14px; }
+.host-panel h3 { margin: 0 0 8px; font-size: 15px; }
+.host-panel h3 + ul + h3 { margin-top: 16px; }
+
+.people { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; }
+
+.people li {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 10px; margin-bottom: 6px; background: #1a2347; border-radius: 10px; font-size: 15px;
+}
+
+.people li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.people li.empty { color: #7683b5; justify-content: center; background: transparent; font-size: 13px; }
+
+.mini { border: none; border-radius: 8px; padding: 8px 14px; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; background: #4169e1; color: #fff; flex: none; }
+.mini.stop { background: #e11d48; }
+.mini:disabled { opacity: .6; cursor: not-allowed; }
+
+.host-msg { margin: 8px 0 0; min-height: 16px; color: #ff8a9b; font-size: 13px; }
+
+.audio-btn { align-self: center; border: none; border-radius: 20px; padding: 10px 18px; background: #f59e0b; color: #1a1a1a; font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit; }
+
+.status { display: flex; justify-content: space-between; gap: 10px; color: #9aa6d6; font-size: 13px; }
+.speaking { color: #b7f5c9; font-size: 13px; min-height: 16px; }
+
+</style>
+
+</head>
+
+<body data-code="<%= room.code %>" data-host="<%= isHost ? 'true' : 'false' %>" data-ended="<%= ended ? 'true' : 'false' %>">
+
+<header class="bar">
+
+    <button type="button" class="icon-btn" id="backBtn" aria-label="Back"><i class='bx bx-arrow-back'></i></button>
+
+    <div class="bar-title">
+        <b><%= room.title %></b>
+        <small>Hosted by <%= hostName %><%= isHost ? " (you)" : "" %></small>
+    </div>
+
+    <span class="live-badge" id="liveBadge" hidden>LIVE</span>
+
+</header>
+
+<main class="room">
+
+    <section class="stage" id="stage">
+        <div class="stage-msg" id="stageMsg"></div>
+    </section>
+
+    <section class="gate" id="gate">
+
+        <h2 id="gateTitle"></h2>
+        <p id="gateText"></p>
+
+        <button type="button" class="btn btn-blue" id="joinBtn"></button>
+
+        <p class="gate-msg" id="gateMsg"></p>
+
+    </section>
+
+    <div class="controls" id="controls" hidden>
+
+        <% if (isHost) { %>
+            <button type="button" class="ctl" id="micBtn" aria-label="Microphone"><i class='bx bx-microphone'></i></button>
+            <button type="button" class="ctl" id="camBtn" aria-label="Camera"><i class='bx bx-video'></i></button>
+            <button type="button" class="btn btn-red" id="endBtn">End class</button>
+        <% } else { %>
+            <button type="button" class="btn btn-red" id="leaveBtn">Leave class</button>
+        <% } %>
+
+    </div>
+
+    <% if (isHost) { %>
+
+        <section class="host-panel" id="hostPanel" hidden>
+
+            <h3>✋ Hands raised (<span id="handsCount">0</span>)</h3>
+            <ul class="people" id="handsList"></ul>
+
+            <h3>🎤 Speaking (<span id="speakersCount">0</span> of <%= maxSpeakers %>)</h3>
+            <ul class="people" id="speakersList"></ul>
+
+            <p class="host-msg" id="hostMsg"></p>
+
+        </section>
+
+    <% } else { %>
+
+        <section class="student-bar" id="studentBar" hidden>
+
+            <button type="button" class="btn btn-hand" id="handBtn">✋ Raise hand</button>
+
+            <div class="speak-box" id="speakBox" hidden>
+                <p>The host has let you speak.</p>
+                <button type="button" class="btn btn-blue" id="speakMicBtn">Turn on microphone</button>
+            </div>
+
+        </section>
+
+    <% } %>
+
+    <button type="button" class="audio-btn" id="audioBtn" hidden>🔊 Tap to hear the class</button>
+
+    <div class="speaking" id="speakingText"></div>
+
+    <div class="status">
+        <span id="countText"></span>
+        <span id="netText"></span>
+    </div>
+
+    <div id="audioBox"></div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.20.2/dist/livekit-client.umd.min.js"></script>
+
+<script>
+
+(function () {
+
+    const body = document.body;
+    const CODE = body.dataset.code;
+    const IS_HOST = body.dataset.host === "true";
+    const ENDED = body.dataset.ended === "true";
+
+    const $ = (id) => document.getElementById(id);
+
+    const gate = $("gate");
+    const gateTitle = $("gateTitle");
+    const gateText = $("gateText");
+    const gateMsg = $("gateMsg");
+    const joinBtn = $("joinBtn");
+    const stage = $("stage");
+    const stageMsg = $("stageMsg");
+    const controls = $("controls");
+    const countText = $("countText");
+    const netText = $("netText");
+    const speakingText = $("speakingText");
+    const audioBtn = $("audioBtn");
+    const audioBox = $("audioBox");
+    const liveBadge = $("liveBadge");
+
+    // students
+    const studentBar = $("studentBar");
+    const handBtn = $("handBtn");
+    const speakBox = $("speakBox");
+    const speakMicBtn = $("speakMicBtn");
+
+    // host
+    const hostPanel = $("hostPanel");
+    const handsList = $("handsList");
+    const speakersList = $("speakersList");
+    const handsCount = $("handsCount");
+    const speakersCount = $("speakersCount");
+    const hostMsg = $("hostMsg");
+
+    const lib = window.LivekitClient;
+
+    let room = null;
+    let leaving = false;
+    let wakeLock = null;
+
+    let handRaised = false;
+    let lastHandToggle = 0;
+    let canSpeak = false;
+    let permTimer = null;
+
+    // students the host has allowed to speak (the host's own record, in case the news is slow)
+    const speakerIds = new Set();
+
+
+    // ---------- small helpers ----------
+
+    function setGate(title, text, buttonText) {
+
+        gateTitle.textContent = title;
+        gateText.textContent = text;
+
+        joinBtn.hidden = !buttonText;
+        joinBtn.textContent = buttonText || "";
+        joinBtn.disabled = false;
+
+        gate.hidden = false;
+
+    }
+
+    function updateStageMsg() {
+
+        const hasVideo = stage.querySelectorAll("video").length > 0;
+
+        stageMsg.hidden = hasVideo;
+
+        stageMsg.textContent = IS_HOST
+            ? "Your camera is off."
+            : "Waiting for the host's video…";
+
+    }
+
+    function clearStage() {
+
+        stage.querySelectorAll("video").forEach((video) => video.remove());
+        audioBox.innerHTML = "";
+
+        updateStageMsg();
+
+    }
+
+    function updateCount() {
+
+        if (!room) {
+            return;
+        }
+
+        const total = room.remoteParticipants.size + 1;
+
+        countText.textContent = total + (total === 1 ? " person" : " people") + " in class";
+
+    }
+
+    function paintControls() {
+
+        if (!IS_HOST || !room) {
+            return;
+        }
+
+        const me = room.localParticipant;
+
+        $("micBtn").classList.toggle("off", !me.isMicrophoneEnabled);
+        $("camBtn").classList.toggle("off", !me.isCameraEnabled);
+
+        $("micBtn").querySelector("i").className = "bx " + (me.isMicrophoneEnabled ? "bx-microphone" : "bx-microphone-off");
+        $("camBtn").querySelector("i").className = "bx " + (me.isCameraEnabled ? "bx-video" : "bx-video-off");
+
+    }
+
+    // keeps a phone screen from going dark during the class
+    async function keepAwake() {
+
+        try {
+
+            if (navigator.wakeLock) {
+                wakeLock = await navigator.wakeLock.request("screen");
+            }
+
+        } catch (e) {}
+
+    }
+
+    document.addEventListener("visibilitychange", () => {
+
+        if (document.visibilityState === "visible" && room) {
+            keepAwake();
+        }
+
+    });
+
+
+    // ---------- students: raise a hand, speak when allowed ----------
+
+    function paintStudentControls() {
+
+        if (IS_HOST || !room) {
+            return;
+        }
+
+        studentBar.hidden = false;
+
+        handBtn.hidden = canSpeak;
+        speakBox.hidden = !canSpeak;
+
+        handBtn.classList.toggle("on", handRaised);
+        handBtn.textContent = handRaised ? "✋ Hand raised (tap to lower)" : "✋ Raise hand";
+
+        const micOn = room.localParticipant.isMicrophoneEnabled;
+
+        speakMicBtn.textContent = micOn ? "Turn off microphone" : "Turn on microphone";
+        speakMicBtn.classList.toggle("btn-red", micOn);
+        speakMicBtn.classList.toggle("btn-blue", !micOn);
+
+    }
+
+    function isAllowedToSpeak() {
+
+        const permissions = room && room.localParticipant.permissions;
+
+        return !!(permissions && permissions.canPublish);
+
+    }
+
+    // notices when the host lets this student speak, or takes it away
+    function syncSpeakerState() {
+
+        if (IS_HOST || !room) {
+            return;
+        }
+
+        const allowed = isAllowedToSpeak();
+
+        if (allowed && !canSpeak) {
+
+            canSpeak = true;
+            handRaised = false;
+
+            // the hand comes down once the host has chosen you
+            Promise.resolve(room.localParticipant.setAttributes({ hand: "" })).catch(() => {});
+
+        }
+
+        if (!allowed && canSpeak) {
+            canSpeak = false;
+        }
+
+        paintStudentControls();
+
+    }
+
+    if (handBtn) {
+
+        handBtn.addEventListener("click", async () => {
+
+            if (!room) {
+                return;
+            }
+
+            const now = Date.now();
+
+            // hands are not meant to be flipped many times a second
+            if (now - lastHandToggle < 2000) {
+                return;
+            }
+
+            lastHandToggle = now;
+            handRaised = !handRaised;
+
+            paintStudentControls();
+
+            try {
+
+                await room.localParticipant.setAttributes({ hand: handRaised ? String(now) : "" });
+
+            } catch (e) {
+
+                handRaised = !handRaised;
+
+                paintStudentControls();
+
+                netText.textContent = "Could not raise your hand. Please try again.";
+
+            }
+
+        });
+
+    }
+
+    if (speakMicBtn) {
+
+        speakMicBtn.addEventListener("click", async () => {
+
+            if (!room) {
+                return;
+            }
+
+            try {
+
+                await room.localParticipant.setMicrophoneEnabled(!room.localParticipant.isMicrophoneEnabled);
+
+                netText.textContent = "";
+
+            } catch (e) {
+
+                netText.textContent = "Could not use your microphone. Allow it in your browser or app settings.";
+
+            }
+
+            paintStudentControls();
+
+        });
+
+    }
+
+
+    // ---------- host: the hands and the speakers ----------
+
+    function personRow(participant, label, className, onClick) {
+
+        const item = document.createElement("li");
+
+        const name = document.createElement("span");
+        name.textContent = participant.name || "Student";
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "mini " + className;
+        button.textContent = label;
+        button.addEventListener("click", () => onClick(button));
+
+        item.appendChild(name);
+        item.appendChild(button);
+
+        return item;
+
+    }
+
+    function emptyRow(text) {
+
+        const item = document.createElement("li");
+
+        item.className = "empty";
+        item.textContent = text;
+
+        return item;
+
+    }
+
+    async function setSpeaker(identity, allow, button) {
+
+        button.disabled = true;
+        hostMsg.textContent = "";
+
+        try {
+
+            const response = await fetch("/live/" + CODE + "/speakers", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ identity: identity, allow: allow }),
+                credentials: "same-origin"
+            });
+
+            let data = {};
+
+            try {
+                data = await response.json();
+            } catch (e) {}
+
+            if (!response.ok) {
+                throw new Error(data.error || "Could not change who can speak.");
+            }
+
+            if (allow) {
+                speakerIds.add(identity);
+            } else {
+                speakerIds.delete(identity);
+            }
+
+        } catch (error) {
+
+            hostMsg.textContent = error instanceof TypeError
+                ? "Could not reach the server. Check your connection and try again."
+                : error.message;
+
+        }
+
+        renderHostPanel();
+
+    }
+
+    function renderHostPanel() {
+
+        if (!IS_HOST || !room) {
+            return;
+        }
+
+        const hands = [];
+        const speakers = [];
+
+        room.remoteParticipants.forEach((participant) => {
+
+            const permitted = (participant.permissions && participant.permissions.canPublish) ||
+                              speakerIds.has(participant.identity);
+
+            const raisedAt = Number(participant.attributes && participant.attributes.hand) || 0;
+
+            if (permitted) {
+                speakers.push(participant);
+            } else if (raisedAt) {
+                hands.push({ participant: participant, raisedAt: raisedAt });
+            }
+
+        });
+
+        // the hand that went up first is at the top
+        hands.sort((a, b) => a.raisedAt - b.raisedAt);
+
+        handsList.innerHTML = "";
+        speakersList.innerHTML = "";
+
+        if (!hands.length) {
+            handsList.appendChild(emptyRow("No hands raised"));
+        }
+
+        hands.forEach((entry) => {
+
+            handsList.appendChild(personRow(entry.participant, "Allow", "", (button) => {
+                setSpeaker(entry.participant.identity, true, button);
+            }));
+
+        });
+
+        if (!speakers.length) {
+            speakersList.appendChild(emptyRow("Nobody is speaking"));
+        }
+
+        speakers.forEach((participant) => {
+
+            speakersList.appendChild(personRow(participant, "Stop", "stop", (button) => {
+                setSpeaker(participant.identity, false, button);
+            }));
+
+        });
+
+        handsCount.textContent = hands.length;
+        speakersCount.textContent = speakers.length;
+
+    }
+
+
+    // ---------- listening to the class ----------
+
+    function wire(r) {
+
+        r.on(lib.RoomEvent.TrackSubscribed, (track) => {
+
+            if (track.kind === lib.Track.Kind.Video) {
+
+                const video = track.attach();
+
+                video.setAttribute("playsinline", "");
+
+                stage.appendChild(video);
+
+                updateStageMsg();
+
+            } else if (track.kind === lib.Track.Kind.Audio) {
+
+                audioBox.appendChild(track.attach());
+
+            }
+
+        });
+
+        r.on(lib.RoomEvent.TrackUnsubscribed, (track) => {
+
+            track.detach().forEach((element) => element.remove());
+
+            updateStageMsg();
+
+        });
+
+        // the host sees their own picture
+        r.on(lib.RoomEvent.LocalTrackPublished, (publication) => {
+
+            if (publication.kind === lib.Track.Kind.Video && publication.track) {
+
+                const video = publication.track.attach();
+
+                video.muted = true;
+                video.setAttribute("playsinline", "");
+
+                stage.appendChild(video);
+
+                updateStageMsg();
+
+            }
+
+            paintControls();
+            paintStudentControls();
+
+        });
+
+        r.on(lib.RoomEvent.LocalTrackUnpublished, (publication) => {
+
+            if (publication.track) {
+                publication.track.detach().forEach((element) => element.remove());
+            }
+
+            updateStageMsg();
+            paintControls();
+            paintStudentControls();
+
+        });
+
+        r.on(lib.RoomEvent.ParticipantConnected, () => {
+            updateCount();
+            renderHostPanel();
+        });
+
+        r.on(lib.RoomEvent.ParticipantDisconnected, (participant) => {
+
+            speakerIds.delete(participant.identity);
+
+            updateCount();
+            renderHostPanel();
+
+        });
+
+        r.on(lib.RoomEvent.ParticipantAttributesChanged, renderHostPanel);
+
+        r.on(lib.RoomEvent.ParticipantPermissionsChanged, () => {
+            syncSpeakerState();
+            renderHostPanel();
+        });
+
+        // who is talking right now
+        r.on(lib.RoomEvent.ActiveSpeakersChanged, (speakers) => {
+
+            const names = speakers
+                .filter((speaker) => !speaker.isLocal)
+                .map((speaker) => speaker.name || "Someone")
+                .slice(0, 2);
+
+            speakingText.textContent = names.length ? "🎤 " + names.join(", ") : "";
+
+        });
+
+        // phones block sound until the person taps something
+        r.on(lib.RoomEvent.AudioPlaybackStatusChanged, () => {
+            audioBtn.hidden = r.canPlaybackAudio;
+        });
+
+        r.on(lib.RoomEvent.Reconnecting, () => { netText.textContent = "Reconnecting…"; });
+        r.on(lib.RoomEvent.Reconnected, () => { netText.textContent = ""; });
+
+        r.on(lib.RoomEvent.Disconnected, onDisconnected);
+
+    }
+
+    function onDisconnected() {
+
+        if (wakeLock) {
+            wakeLock.release().catch(() => {});
+            wakeLock = null;
+        }
+
+        clearInterval(permTimer);
+
+        room = null;
+
+        handRaised = false;
+        canSpeak = false;
+        speakerIds.clear();
+
+        clearStage();
+
+        controls.hidden = true;
+        liveBadge.hidden = true;
+        audioBtn.hidden = true;
+        netText.textContent = "";
+        countText.textContent = "";
+        speakingText.textContent = "";
+
+        if (studentBar) studentBar.hidden = true;
+        if (hostPanel) hostPanel.hidden = true;
+
+        if (!leaving) {
+            setGate("You were disconnected", "The class may have ended, or your connection dropped.", "Rejoin");
+        }
+
+    }
+
+    audioBtn.addEventListener("click", async () => {
+
+        if (room) {
+
+            try {
+                await room.startAudio();
+            } catch (e) {}
+
+        }
+
+        audioBtn.hidden = true;
+
+    });
+
+
+    // ---------- joining ----------
+
+    async function startHostMedia() {
+
+        const me = room.localParticipant;
+
+        const problems = [];
+
+        try {
+            await me.setMicrophoneEnabled(true);
+        } catch (e) {
+            problems.push("microphone");
+        }
+
+        try {
+            await me.setCameraEnabled(true);
+        } catch (e) {
+            problems.push("camera");
+        }
+
+        if (problems.length) {
+            netText.textContent = "Could not turn on your " + problems.join(" and ") + ". Allow it in your browser or app settings.";
+        }
+
+    }
+
+    async function join() {
+
+        joinBtn.disabled = true;
+        joinBtn.textContent = "Connecting…";
+        gateMsg.textContent = "";
+
+        try {
+
+            const response = await fetch("/live/" + CODE + "/token", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: "{}",
+                credentials: "same-origin"
+            });
+
+            let data = {};
+
+            try {
+                data = await response.json();
+            } catch (e) {}
+
+            if (response.status === 401 || data.loginRequired) {
+                window.location.href = "/login?redirect=" + encodeURIComponent("/live/" + CODE);
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error(data.error || "Could not join the class.");
+            }
+
+            leaving = false;
+
+            room = new lib.Room({
+                adaptiveStream: true,     // each viewer receives only the quality their screen can show
+                dynacast: true,
+                videoCaptureDefaults: { resolution: lib.VideoPresets.h540.resolution }
+            });
+
+            wire(room);
+
+            try {
+                await room.connect(data.url, data.token);
+            } catch (error) {
+                room = null;
+                throw new Error("Could not connect. The class may be full, or your connection is weak.");
+            }
+
+            // this runs right after the tap, which phones need before they allow sound
+            try {
+                await room.startAudio();
+            } catch (e) {}
+
+            if (IS_HOST) {
+                await startHostMedia();
+            }
+
+            gate.hidden = true;
+            controls.hidden = false;
+            liveBadge.hidden = false;
+
+            if (hostPanel) hostPanel.hidden = false;
+
+            updateCount();
+            updateStageMsg();
+            paintControls();
+            paintStudentControls();
+            renderHostPanel();
+            keepAwake();
+
+            // a second check in case a permission change arrives without an event
+            clearInterval(permTimer);
+            permTimer = setInterval(syncSpeakerState, 2000);
+
+        } catch (error) {
+
+            joinBtn.disabled = false;
+            joinBtn.textContent = IS_HOST ? "Start class" : "Join class";
+
+            gateMsg.textContent = error instanceof TypeError
+                ? "Could not reach the server. Check your connection and try again."
+                : error.message;
+
+        }
+
+    }
+
+    joinBtn.addEventListener("click", join);
+
+
+    // ---------- buttons ----------
+
+    function leave() {
+
+        leaving = true;
+
+        if (room) {
+            room.disconnect();
+        }
+
+    }
+
+    $("backBtn").addEventListener("click", () => {
+
+        leave();
+
+        if (history.length > 1) {
+            history.back();
+        } else {
+            window.location.href = "/live";
+        }
+
+    });
+
+    // frees the place in the class straight away when the page is closed
+    window.addEventListener("pagehide", leave);
+
+    const leaveBtn = $("leaveBtn");
+
+    if (leaveBtn) {
+
+        leaveBtn.addEventListener("click", () => {
+            leave();
+            window.location.href = "/live";
+        });
+
+    }
+
+    if (IS_HOST) {
+
+        $("micBtn").addEventListener("click", async () => {
+
+            if (!room) {
+                return;
+            }
+
+            try {
+                await room.localParticipant.setMicrophoneEnabled(!room.localParticipant.isMicrophoneEnabled);
+            } catch (e) {
+                netText.textContent = "Could not change the microphone.";
+            }
+
+            paintControls();
+
+        });
+
+        $("camBtn").addEventListener("click", async () => {
+
+            if (!room) {
+                return;
+            }
+
+            try {
+                await room.localParticipant.setCameraEnabled(!room.localParticipant.isCameraEnabled);
+            } catch (e) {
+                netText.textContent = "Could not change the camera.";
+            }
+
+            paintControls();
+
+        });
+
+        $("endBtn").addEventListener("click", async () => {
+
+            if (!confirm("End this class for everyone?")) {
+                return;
+            }
+
+            const endBtn = $("endBtn");
+
+            endBtn.disabled = true;
+
+            try {
+
+                const response = await fetch("/live/" + CODE + "/end", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: "{}",
+                    credentials: "same-origin"
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed");
+                }
+
+                leave();
+
+                window.location.href = "/live";
+
+            } catch (e) {
+
+                endBtn.disabled = false;
+
+                alert("Could not end the class. Check your connection and try again.");
+
+            }
+
+        });
+
+    }
+
+
+    // ---------- first screen ----------
+
+    updateStageMsg();
+
+    if (ENDED) {
+
+        setGate("This class has ended", "Ask the host to start a new one.", "");
+
+    } else if (!lib) {
+
+        setGate("Could not load the video tools", "Check your connection, then reload this page.", "");
+
+    } else if (IS_HOST) {
+
+        setGate("Ready to start?", "Your camera and microphone turn on when you tap the button. Students will only see and hear you, unless you let one speak.", "Start class");
+
+    } else {
+
+        setGate("Join the class", "You will watch and listen. Raise your hand if you want to speak.", "Join class");
+
+    }
+
+})();
+
+</script>
+
+</body>
+</html>

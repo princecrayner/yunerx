@@ -10,7 +10,12 @@ const MessageSchema = new mongoose.Schema({
         default: false
     },
     time: String,
-    date: String
+    date: String,
+    product: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Product",
+        default: null
+    }
 });
 
 const StorySchema = new mongoose.Schema({

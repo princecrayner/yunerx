@@ -71,6 +71,22 @@ const UserSchema = new mongoose.Schema({
         default: []
     },
     
+        banned: {
+        type: Boolean,
+        default: false
+    },
+
+    bannedAt: {
+        type: Date,
+        default: null
+    },
+
+    // a note for admins only
+    bannedReason: {
+        type: String,
+        default: ""
+    },
+    
     isAdmin: {
         type: Boolean,
         default: false

@@ -49,4 +49,22 @@ function timeAgo(date) {
 
 }
 
-module.exports = { thumb, formatPrice, timeAgo };
+
+// The few fields a chat needs to show an item as a card
+function productCard(product) {
+
+    if (!product || product.status === "suspended") {
+        return null;
+    }
+
+    return {
+        _id: String(product._id),
+        title: product.title,
+        priceText: formatPrice(product.price),
+        image: product.images && product.images.length ? thumb(product.images[0].url, 120, 120) : "",
+        status: product.status
+    };
+
+}
+
+module.exports = { thumb, formatPrice, timeAgo, productCard };

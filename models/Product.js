@@ -38,7 +38,7 @@ const ProductSchema = new mongoose.Schema({
 
     images: [ImageSchema],
 
-    status: { type: String, enum: ["available", "sold"], default: "available" },
+    status: { type: String, enum: ["available", "sold", "suspended"], default: "available" },
 
     views: { type: Number, default: 0 }
 

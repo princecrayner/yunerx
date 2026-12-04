@@ -17,6 +17,7 @@
     "ejs": "^3.1.10",
     "express": "^4.22.2",
     "express-session": "^1.19.0",
+    "livekit-server-sdk": "^2.20.1",
     "mongoose": "^9.6.2",
     "multer": "^2.2.0",
     "multer-storage-cloudinary": "^4.0.0",

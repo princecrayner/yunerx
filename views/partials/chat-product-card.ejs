@@ -1,0 +1,23 @@
+<% if (msg.product) { %>
+
+    <% if (msg.productCard) { %>
+
+        <a class="chat-product" href="/product/<%= msg.productCard._id %>">
+            <% if (msg.productCard.image) { %>
+                <img src="<%= msg.productCard.image %>" alt="">
+            <% } %>
+            <span class="chat-product-text">
+                <b><%= msg.productCard.title %></b>
+                <small><%= msg.productCard.priceText %><%= msg.productCard.status === "sold" ? " · Sold" : "" %></small>
+            </span>
+        </a>
+
+    <% } else { %>
+
+        <span class="chat-product gone">
+            <span class="chat-product-text"><b>This listing is no longer available</b></span>
+        </span>
+
+    <% } %>
+
+<% } %>

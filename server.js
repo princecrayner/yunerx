@@ -6,6 +6,10 @@ const docsRoutes = require("./routes/docs");
 const User = require("./models/User");
 const pdfRoutes = require("./routes/pdfs");
 
+const Product = require("./models/Product");
+const Group = require("./models/Group");
+const { productCard } = require("./utils/marketHelpers");
+
 const multer = require("multer");
 const cloudinary = require("./config/cloudinary");
 
@@ -23,6 +27,7 @@ const authRoutes = require("./routes/auth");
 const chatRoutes = require("./routes/chats");
 const marketRoutes = require("./routes/market");
 const challengeRoutes = require("./routes/challenge");
+const liveRoutes = require("./routes/live");
 
 const session = require("express-session");
 const { MongoStore } = require("connect-mongo");
@@ -87,6 +92,7 @@ app.get(["/watch/:id", "/shorts/:id"], (req, res) => res.redirect("/market"));
 app.use("/", challengeRoutes);
 app.use("/", chatRoutes);
 app.use("/", marketRoutes);
+app.use("/", liveRoutes);
 chatRoutes.setSocketIO(io);
 app.use('/admin', csvRoutes);
 app.use("/objectivequizes", objectiveRoutes);
@@ -401,93 +407,186 @@ io.on("connection", (socket) => {
 });
 
 
-socket.on("joinGroup", (groupId) => {
+    socket.on("joinGroup", async (groupId) => {
 
-    if (!groupId) {
-        return;
-    }
+        try {
 
-    socket.join(`group:${groupId}`);
+            const sessionUser = socket.request.session && socket.request.session.user;
 
-    console.log(
-        `Socket joined group room: ${groupId}`
-    );
+            if (!sessionUser || !mongoose.isValidObjectId(groupId)) {
+                return;
+            }
 
-});
+            const me = await User.findById(sessionUser._id).select("username banned").lean();
 
+            if (!me || me.banned) {
+                return;
+            }
 
-   socket.on("sendMessage", async (data) => {
+            // only members can listen to a group
+            const group = await Group.findById(groupId).select("members").lean();
 
-    try {
+            if (!group || !group.members.includes(me.username)) {
+                return;
+            }
 
-        const message = new Message({
-            sender: data.sender,
-            receiver: data.receiver,
-            message: data.message,
-            seen: false,
-            date: data.date,
-            time: data.time
-        });
+            socket.join(`group:${groupId}`);
 
-        await message.save();
+        } catch (error) {
 
-        const messageData = {
-            _id: message._id,
-            sender: message.sender,
-            receiver: message.receiver,
-            message: message.message,
-            seen: message.seen,
-            date: message.date,
-            time: message.time
-        };
+            console.error("Join group error:", error);
 
+        }
 
-        // Send to the receiver
-        io.to(`user:${data.receiver}`)
-            .emit(
-                "receivePrivateMessage",
-                messageData
-            );
-
-
-        // Send back to the sender
-        io.to(`user:${data.sender}`)
-            .emit(
-                "receivePrivateMessage",
-                messageData
-            );
-
-
-    } catch (error) {
-
-        console.error(
-            "Send message error:",
-            error
-        );
-
-    }
-
-});
-
-
-socket.on("groupMessage", async (data) => {
-
-    const message = new GroupMessage(data);
-
-    await message.save();
-
-    io.to(`group:${data.groupId}`).emit("receiveGroupMessage", {
-        _id: message._id,
-        groupId: message.groupId,
-        sender: message.sender,
-        message: message.message,
-        date: message.date,
-        time: message.time
     });
 
-});
 
-});
+    socket.on("groupMessage", async (data) => {
+
+        try {
+
+            const sessionUser = socket.request.session && socket.request.session.user;
+
+            if (!sessionUser || !data || !mongoose.isValidObjectId(data.groupId)) {
+                return;
+            }
+
+            // The sender comes from the login session, never from the browser
+            const me = await User.findById(sessionUser._id).select("username banned").lean();
+
+            if (!me || me.banned) {
+                return;
+            }
+
+            const text = String(data.message || "").trim().slice(0, 2000);
+
+            if (!text) {
+                return;
+            }
+
+            // only members can post in a group
+            const group = await Group.findById(data.groupId).select("members").lean();
+
+            if (!group || !group.members.includes(me.username)) {
+                return;
+            }
+
+            const message = new GroupMessage({
+                groupId: String(data.groupId),
+                sender: me.username,
+                message: text,
+                date: String(data.date || "").slice(0, 40),
+                time: String(data.time || "").slice(0, 40)
+            });
+
+            await message.save();
+
+            io.to(`group:${data.groupId}`).emit("receiveGroupMessage", {
+                _id: message._id,
+                groupId: message.groupId,
+                sender: message.sender,
+                message: message.message,
+                date: message.date,
+                time: message.time
+            });
+
+        } catch (error) {
+
+            console.error("Group message error:", error);
+
+        }
+
+    });
+
+       socket.on("sendMessage", async (data) => {
+
+        try {
+
+            const sessionUser = socket.request.session && socket.request.session.user;
+
+            if (!sessionUser || !data) {
+                return;
+            }
+
+            // Who is sending comes from the login session, never from the browser
+            const sender = await User.findById(sessionUser._id).select("username banned").lean();
+
+            if (!sender || sender.banned) {
+                return;
+            }
+
+            const text = String(data.message || "").trim().slice(0, 2000);
+
+            if (!text) {
+                return;
+            }
+
+            const receiver = await User.findOne({ username: String(data.receiver || "") })
+                .select("username")
+                .lean();
+
+            // no messages to people who do not exist, or to yourself
+            if (!receiver || String(receiver._id) === String(sender._id)) {
+                return;
+            }
+
+            // An attached item must belong to one of the two people in this chat
+            let product = null;
+
+            if (data.product && mongoose.isValidObjectId(data.product)) {
+
+                const found = await Product.findById(data.product)
+                    .select("title price images status sellerId")
+                    .lean();
+
+                if (
+                    found &&
+                    found.status !== "suspended" &&
+                    [String(sender._id), String(receiver._id)].includes(String(found.sellerId))
+                ) {
+                    product = found;
+                }
+
+            }
+
+            const message = new Message({
+                sender: sender.username,
+                receiver: receiver.username,
+                message: text,
+                product: product ? product._id : null,
+                seen: false,
+                date: String(data.date || "").slice(0, 40),
+                time: String(data.time || "").slice(0, 40)
+            });
+
+            await message.save();
+
+            const messageData = {
+                _id: message._id,
+                sender: message.sender,
+                receiver: message.receiver,
+                message: message.message,
+                product: message.product,
+                productCard: productCard(product),
+                seen: message.seen,
+                date: message.date,
+                time: message.time
+            };
+
+            // Send to the receiver, and back to the sender
+            io.to(`user:${receiver.username}`).emit("receivePrivateMessage", messageData);
+            io.to(`user:${sender.username}`).emit("receivePrivateMessage", messageData);
+
+        } catch (error) {
+
+            console.error("Send message error:", error);
+
+        }
+
+    });
+    
+ });  
+
 
 
 // CONFIRM LOGOUT

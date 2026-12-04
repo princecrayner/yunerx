@@ -249,8 +249,7 @@ router.post(
 // DELETE OBJECTIVE PAST QUESTION
 // =====================================================
 
-router.get(
-    "/delete-objective-pdf/:id",
+router.post("/delete-objective-pdf/:id",
     async (req, res) => {
 
         try {
@@ -385,8 +384,7 @@ router.post(
 // DELETE THEORY PAST QUESTION
 // =====================================================
 
-router.get(
-    "/delete-pdf/:id",
+router.post("/delete-pdf/:id",
     async (req, res) => {
 
         try {
@@ -568,85 +566,37 @@ router.get("/questions", async (req, res) => {
 // DELETE ONE CSV QUIZ
 // =====================================================
 
-router.get(
-    "/delete-quiz",
-    async (req, res) => {
+router.post("/delete-quiz", async (req, res) => {
 
-        try {
+    try {
 
-            const {
-                subject,
-                quiz
-            } = req.query;
+        const subject = String(req.body.subject || "");
+        const quiz = String(req.body.quiz || "");
 
-
-            console.log("DELETE QUIZ REQUEST:", {
-                subject,
-                quiz
-            });
-
-
-            // -----------------------------------------
-            // CHECK REQUIRED INFORMATION
-            // -----------------------------------------
-
-            if (
-              
-                !subject ||
-                !quiz
-            ) {
-
-                return res.status(400).send(
-                    "Missing quiz information."
-                );
-
-            }
-
-
-            // -----------------------------------------
-            // DELETE ONLY THIS SPECIFIC QUIZ
-            // -----------------------------------------
-
-            const result =
-                await Question.deleteMany({
-
-                    type: "objective",
-
-                    subject: subject,
-
-                    quiz: quiz
-
-                });
-
-
-            console.log(
-                `Deleted quiz "${quiz}" - ${result.deletedCount} questions`
-            );
-
-
-            // -----------------------------------------
-            // RETURN TO ADMIN PAGE
-            // -----------------------------------------
-
-            res.redirect("/admin");
-
-
-        } catch (error) {
-
-            console.error(
-                "Delete quiz error:",
-                error
-            );
-
-
-            res.status(500).send(
-                "Unable to delete quiz."
-            );
-
+        if (!subject || !quiz) {
+            return res.status(400).send("Missing quiz information.");
         }
 
+        // only this specific quiz
+        const result = await Question.deleteMany({
+            type: "objective",
+            subject: subject,
+            quiz: quiz
+        });
+
+        console.log(`Deleted quiz "${quiz}" - ${result.deletedCount} questions`);
+
+        res.redirect("/admin");
+
+    } catch (error) {
+
+        console.error("Delete quiz error:", error);
+
+        res.status(500).send("Unable to delete quiz.");
+
     }
-);
+
+});
 
 
 // =====================================================
@@ -662,6 +612,7 @@ router.get("/reports", async (req, res) => {
             { $match: { status: "open" } },
             { $group: {
                 _id: "$productId",
+                sellerId: String(g.sellerId),
                 sellerId: { $first: "$sellerId" },
                 count: { $sum: 1 },
                 latest: { $max: "$createdAt" },
@@ -715,7 +666,13 @@ router.get("/reports", async (req, res) => {
 
         });
 
-        res.render("adminreports", { reports, ...helpers });
+        const suspended = await User.find({ banned: true })
+            .select("username bannedAt bannedReason")
+            .sort({ bannedAt: -1 })
+            .limit(100)
+            .lean();
+
+        res.render("adminreports", { reports, suspended, ...helpers });
 
     } catch (error) {
 
@@ -795,5 +752,91 @@ router.post("/reports/:productId/remove", async (req, res) => {
     }
 
 });
+
+
+
+// =====================================================
+// SUSPEND / UNSUSPEND A USER
+// =====================================================
+
+router.post("/users/:userId/suspend", async (req, res) => {
+
+    try {
+
+        const id = req.params.userId;
+
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({ message: "Invalid request." });
+        }
+
+        if (String(id) === String(req.session.user._id)) {
+            return res.status(400).json({ message: "You cannot suspend yourself." });
+        }
+
+        const target = await User.findById(id).select("isAdmin").lean();
+
+        if (!target) {
+            return res.status(404).json({ message: "User not found." });
+        }
+
+        if (target.isAdmin) {
+            return res.status(400).json({ message: "Admins cannot be suspended." });
+        }
+
+        const reason = String(req.body.reason || "").trim().slice(0, 200);
+
+        await User.updateOne({ _id: id }, { banned: true, bannedAt: new Date(), bannedReason: reason });
+
+        // hide everything they are selling
+        await Product.updateMany({ sellerId: id, status: "available" }, { status: "suspended" });
+
+        // their open reports are dealt with
+        await Report.updateMany({ sellerId: id, status: "open" }, { status: "reviewed" });
+
+        // log them out everywhere
+        await mongoose.connection.db.collection("sessions").deleteMany({
+            session: { $regex: String(id) }
+        });
+
+        res.json({ success: true });
+
+    } catch (error) {
+
+        console.error("Suspend user error:", error);
+
+        res.status(500).json({ message: "Something went wrong." });
+
+    }
+
+});
+
+
+router.post("/users/:userId/unsuspend", async (req, res) => {
+
+    try {
+
+        const id = req.params.userId;
+
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({ message: "Invalid request." });
+        }
+
+        await User.updateOne({ _id: id }, { banned: false, bannedAt: null, bannedReason: "" });
+
+        // their hidden listings come back
+        await Product.updateMany({ sellerId: id, status: "suspended" }, { status: "available" });
+
+        res.json({ success: true });
+
+    } catch (error) {
+
+        console.error("Unsuspend user error:", error);
+
+        res.status(500).json({ message: "Something went wrong." });
+
+    }
+
+});
+
 
 module.exports = router;

@@ -119,6 +119,13 @@ router.post("/login", async (req, res) => {
         if (!validPassword) {
             return res.send("Wrong Password");
         }
+        
+        // checked after the password, so only the real owner learns the account is suspended
+        if (user.banned) {
+            return res.status(403).send(
+         "This account has been suspended. If you think this is a mistake, please contact the Yunerx team."
+            );
+        }
 
         // Store only the important user information
         // in the session

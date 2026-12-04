@@ -186,6 +186,22 @@ input, textarea {
             margin: 30px 0;
 
         }
+        
+        
+        .inline-form { display: inline; }
+
+        .mini-btn {
+            display: inline-block;
+            border: 1px solid #ddd;
+            background: #fff;
+            color: #c0392b;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+                
 
     </style>
 
@@ -359,12 +375,12 @@ input, textarea {
 
                 <br>
 
-              <a
-    href="/admin/delete-quiz?level=<%= quiz.level %>&section=<%= encodeURIComponent(quiz.section) %>&category=<%= encodeURIComponent(quiz.category) %>&subject=<%= encodeURIComponent(quiz.subject) %>&quiz=<%= encodeURIComponent(quiz.quiz) %>"
-    onclick="return confirm('Delete <%= quiz.quiz %>?')"
->
-    Delete
-</a>
+                <form method="POST" action="/admin/delete-quiz" class="inline-form"
+                      onsubmit="return confirm('Delete this whole quiz and all its questions?');">
+                    <input type="hidden" name="subject" value="<%= quiz.subject %>">
+                    <input type="hidden" name="quiz" value="<%= quiz.quiz %>">
+                    <button type="submit" class="mini-btn">🗑 Delete</button>
+                </form>
 
             </div>
 
@@ -522,12 +538,10 @@ input, textarea {
                     </a> 
 
 
-                    <a
-                        href="/admin/delete-objective-pdf/<%= pdf._id %>"
-                        onclick="return confirm('Delete this objective past question?');"
-                    >
-                        🗑 Delete
-                    </a> 
+              <form method="POST" action="/admin/delete-objective-pdf/<%= pdf._id %>" class="inline-form"
+                          onsubmit="return confirm('Delete this objective past question?');">
+                        <button type="submit" class="mini-btn">🗑 Delete</button>
+              </form>
                     
  
 
@@ -699,16 +713,10 @@ input, textarea {
                     </a>
 
 
-                    <a
-                        href="/admin/delete-pdf/<%= pdf._id %>"
-                        onclick="
-                            return confirm(
-                                'Delete this theory past question?'
-                            );
-                        "
-                    >
-                        🗑 Delete
-                    </a>
+                    <form method="POST" action="/admin/delete-pdf/<%= pdf._id %>" class="inline-form"
+                          onsubmit="return confirm('Delete this theory past question?');">
+                        <button type="submit" class="mini-btn">🗑 Delete</button>
+                    </form>
 
                 </div>
 
