@@ -1,4 +1,4 @@
-const CACHE_NAME = "yunerx-cache-v11";
+const CACHE_NAME = "yunerx-cache-v12";
 
 const urlsToCache = [
     "/",

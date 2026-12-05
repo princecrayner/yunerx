@@ -41,6 +41,8 @@ body {
     display: flex; flex-direction: column; gap: 12px;
 }
 
+/* the picture */
+
 .stage {
     position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 70vh; flex: none;
     background: #000; border-radius: 14px; overflow: hidden;
@@ -49,21 +51,32 @@ body {
 
 .stage video { flex: 1 1 0; min-width: 0; max-width: 100%; max-height: 100%; object-fit: contain; background: #000; }
 
+/* when slides are shared, the camera becomes a small picture in the corner */
+.stage.has-screen video.screen { flex: 1 1 0; width: 100%; }
+
+.stage.has-screen video.cam {
+    position: absolute; right: 8px; bottom: 8px; z-index: 2;
+    width: 26%; max-height: 34%; flex: none;
+    border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.6);
+}
+
 .stage-msg {
     position: absolute; inset: 0; padding: 20px; text-align: center;
     display: flex; align-items: center; justify-content: center;
-    color: #9aa6d6; font-size: 15px; pointer-events: none;
+    color: #9aa6d6; font-size: 15px; line-height: 1.5; pointer-events: none;
 }
 
 .gate { background: #111936; border-radius: 14px; padding: 22px; text-align: center; }
 .gate h2 { margin: 0 0 6px; font-size: 20px; }
 .gate p { margin: 0 0 16px; color: #9aa6d6; font-size: 14px; line-height: 1.5; }
+.gate .btn + .btn { margin-top: 10px; }
 .gate .gate-msg { margin: 12px 0 0; min-height: 18px; color: #ff8a9b; font-size: 14px; }
 
 .btn { border: none; border-radius: 12px; padding: 14px 22px; font-size: 16px; font-weight: 700; font-family: inherit; cursor: pointer; }
 .btn:disabled { opacity: .6; cursor: not-allowed; }
 .btn-blue { background: #4169e1; color: #fff; }
 .btn-red { background: #e11d48; color: #fff; }
+.btn-dark { background: #1d2750; color: #fff; }
 
 .controls { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
 
@@ -74,6 +87,23 @@ body {
 }
 
 .ctl.off { background: #e11d48; }
+.ctl.on { background: #4169e1; }
+
+/* students: data saver */
+
+.saver { background: #111936; border-radius: 14px; padding: 12px 14px; }
+.saver-title { font-size: 13px; font-weight: 700; color: #9aa6d6; margin-bottom: 8px; }
+
+.seg { display: flex; gap: 6px; }
+
+.seg button {
+    flex: 1; border: none; border-radius: 10px; padding: 10px 6px;
+    background: #1d2750; color: #cdd6ff; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer;
+}
+
+.seg button.active { background: #4169e1; color: #fff; }
+
+.saver-hint { margin: 8px 0 0; color: #9aa6d6; font-size: 12px; line-height: 1.5; }
 
 /* students: raise hand and speak */
 
@@ -108,12 +138,6 @@ body {
 
 .host-msg { margin: 8px 0 0; min-height: 16px; color: #ff8a9b; font-size: 13px; }
 
-.audio-btn { align-self: center; border: none; border-radius: 20px; padding: 10px 18px; background: #f59e0b; color: #1a1a1a; font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit; }
-
-.status { display: flex; justify-content: space-between; gap: 10px; color: #9aa6d6; font-size: 13px; }
-.speaking { color: #b7f5c9; font-size: 13px; min-height: 16px; }
-
-
 /* class chat */
 
 .chat { background: #111936; border-radius: 14px; padding: 14px; }
@@ -136,11 +160,22 @@ body {
 
 .chat-note { margin: 8px 0 0; min-height: 16px; color: #ff8a9b; font-size: 13px; }
 
+.audio-btn { align-self: center; border: none; border-radius: 20px; padding: 10px 18px; background: #f59e0b; color: #1a1a1a; font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit; }
+
+.status { display: flex; justify-content: space-between; gap: 10px; color: #9aa6d6; font-size: 13px; }
+.speaking { color: #b7f5c9; font-size: 13px; min-height: 16px; }
+
 </style>
 
 </head>
 
-<body data-code="<%= room.code %>" data-host="<%= isHost ? 'true' : 'false' %>" data-ended="<%= ended ? 'true' : 'false' %>">
+<body
+    data-code="<%= room.code %>"
+    data-host="<%= isHost ? 'true' : 'false' %>"
+    data-state="<%= state %>"
+    data-starts="<%= startsAt %>"
+    data-earliest="<%= earliestStart %>"
+    data-early="<%= earlyMinutes %>">
 
 <header class="bar">
 
@@ -168,6 +203,10 @@ body {
 
         <button type="button" class="btn btn-blue" id="joinBtn"></button>
 
+        <% if (isHost) { %>
+            <button type="button" class="btn btn-dark" id="cancelClassBtn" hidden>Cancel this class</button>
+        <% } %>
+
         <p class="gate-msg" id="gateMsg"></p>
 
     </section>
@@ -177,12 +216,31 @@ body {
         <% if (isHost) { %>
             <button type="button" class="ctl" id="micBtn" aria-label="Microphone"><i class='bx bx-microphone'></i></button>
             <button type="button" class="ctl" id="camBtn" aria-label="Camera"><i class='bx bx-video'></i></button>
+            <button type="button" class="ctl" id="screenBtn" aria-label="Share screen" hidden><i class='bx bx-laptop'></i></button>
             <button type="button" class="btn btn-red" id="endBtn">End class</button>
         <% } else { %>
             <button type="button" class="btn btn-red" id="leaveBtn">Leave class</button>
         <% } %>
 
     </div>
+
+    <% if (!isHost) { %>
+
+        <section class="saver" id="saver" hidden>
+
+            <div class="saver-title">Data saver</div>
+
+            <div class="seg" id="saverSeg">
+                <button type="button" data-mode="full">Video</button>
+                <button type="button" data-mode="slides">Slides + audio</button>
+                <button type="button" data-mode="audio">Audio only</button>
+            </div>
+
+            <p class="saver-hint" id="saverHint"></p>
+
+        </section>
+
+    <% } %>
 
     <% if (isHost) { %>
 
@@ -212,9 +270,8 @@ body {
         </section>
 
     <% } %>
-    
-    
-     <section class="chat" id="chat" hidden>
+
+    <section class="chat" id="chat" hidden>
 
         <h3>💬 Class chat</h3>
 
@@ -243,7 +300,6 @@ body {
 </main>
 
 <script src="/socket.io/socket.io.js"></script>
-
 <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.20.2/dist/livekit-client.umd.min.js"></script>
 
 <script>
@@ -253,7 +309,13 @@ body {
     const body = document.body;
     const CODE = body.dataset.code;
     const IS_HOST = body.dataset.host === "true";
-    const ENDED = body.dataset.ended === "true";
+    const EARLY = Number(body.dataset.early) || 30;
+
+    // scheduled (waiting room), live, or ended
+    let state = body.dataset.state;
+
+    const startsAt = body.dataset.starts ? new Date(body.dataset.starts) : null;
+    const earliest = body.dataset.earliest ? new Date(body.dataset.earliest) : null;
 
     const $ = (id) => document.getElementById(id);
 
@@ -262,6 +324,7 @@ body {
     const gateText = $("gateText");
     const gateMsg = $("gateMsg");
     const joinBtn = $("joinBtn");
+    const cancelClassBtn = $("cancelClassBtn");
     const stage = $("stage");
     const stageMsg = $("stageMsg");
     const controls = $("controls");
@@ -273,6 +336,9 @@ body {
     const liveBadge = $("liveBadge");
 
     // students
+    const saver = $("saver");
+    const saverSeg = $("saverSeg");
+    const saverHint = $("saverHint");
     const studentBar = $("studentBar");
     const handBtn = $("handBtn");
     const speakBox = $("speakBox");
@@ -285,8 +351,17 @@ body {
     const handsCount = $("handsCount");
     const speakersCount = $("speakersCount");
     const hostMsg = $("hostMsg");
+    const screenBtn = $("screenBtn");
+
+    // chat
+    const chatBox = $("chat");
+    const chatList = $("chatList");
+    const chatForm = $("chatForm");
+    const chatInput = $("chatInput");
+    const chatNote = $("chatNote");
 
     const lib = window.LivekitClient;
+    const socket = window.io ? window.io() : null;
 
     let room = null;
     let leaving = false;
@@ -297,8 +372,169 @@ body {
     let canSpeak = false;
     let permTimer = null;
 
+    let lobbyTimer = null;
+    let pollTimer = null;
+
+    let classEnded = false;
+    let removedFromClass = false;
+
     // students the host has allowed to speak (the host's own record, in case the news is slow)
     const speakerIds = new Set();
+
+
+    // ---------- times ----------
+
+    function fmt(date) {
+
+        return date.toLocaleString(undefined, {
+            weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit"
+        });
+
+    }
+
+    function countdown(date) {
+
+        const ms = date.getTime() - Date.now();
+        const min = Math.round(Math.abs(ms) / 60000);
+
+        if (ms < -60000) {
+            return min < 60 ? "due " + min + " min ago" : "due " + Math.round(min / 60) + " h ago";
+        }
+
+        if (ms < 60000) {
+            return "any moment now";
+        }
+
+        if (min < 60) {
+            return "in " + min + " min";
+        }
+
+        const hours = Math.floor(min / 60);
+
+        if (hours < 24) {
+            return "in " + hours + " h " + (min % 60) + " min";
+        }
+
+        const days = Math.floor(hours / 24);
+
+        return "in " + days + (days === 1 ? " day" : " days");
+
+    }
+
+
+    // ---------- data saver (students) ----------
+
+    const MODES = ["full", "slides", "audio"];
+
+    const MODE_HINTS = {
+        full: "Shows everything. Uses the most data (roughly 225 MB an hour).",
+        slides: "You hear the host and see shared slides, but not their camera. Uses much less data.",
+        audio: "You only hear the class. Uses the least data (roughly 15 MB an hour)."
+    };
+
+    function loadMode() {
+
+        try {
+
+            const saved = localStorage.getItem("yunerx.liveMode");
+
+            return MODES.includes(saved) ? saved : "full";
+
+        } catch (e) {
+
+            return "full";
+
+        }
+
+    }
+
+    let mode = IS_HOST ? "full" : loadMode();
+
+    // what this person should receive right now
+    function wanted(publication) {
+
+        // the host always hears and sees everything (students who speak)
+        if (IS_HOST) {
+            return true;
+        }
+
+        // everyone always hears the class
+        if (publication.kind === lib.Track.Kind.Audio) {
+            return true;
+        }
+
+        if (mode === "full") {
+            return true;
+        }
+
+        if (mode === "slides") {
+            return publication.source === lib.Track.Source.ScreenShare;
+        }
+
+        return false;
+
+    }
+
+    function applyOne(publication) {
+
+        const want = wanted(publication);
+
+        if (publication.isSubscribed !== want) {
+            publication.setSubscribed(want);
+        }
+
+    }
+
+    function applyMode() {
+
+        if (!room) {
+            return;
+        }
+
+        room.remoteParticipants.forEach((participant) => {
+            participant.trackPublications.forEach(applyOne);
+        });
+
+        updateStageMsg();
+
+    }
+
+    function paintSaver() {
+
+        if (!saverSeg) {
+            return;
+        }
+
+        saverSeg.querySelectorAll("button").forEach((button) => {
+            button.classList.toggle("active", button.dataset.mode === mode);
+        });
+
+        saverHint.textContent = MODE_HINTS[mode];
+
+    }
+
+    if (saverSeg) {
+
+        saverSeg.addEventListener("click", (event) => {
+
+            const button = event.target.closest("button");
+
+            if (!button || button.dataset.mode === mode) {
+                return;
+            }
+
+            mode = button.dataset.mode;
+
+            try {
+                localStorage.setItem("yunerx.liveMode", mode);
+            } catch (e) {}
+
+            paintSaver();
+            applyMode();
+
+        });
+
+    }
 
 
     // ---------- small helpers ----------
@@ -312,6 +548,10 @@ body {
         joinBtn.textContent = buttonText || "";
         joinBtn.disabled = false;
 
+        if (cancelClassBtn) {
+            cancelClassBtn.hidden = true;
+        }
+
         gate.hidden = false;
 
     }
@@ -320,11 +560,19 @@ body {
 
         const hasVideo = stage.querySelectorAll("video").length > 0;
 
+        stage.classList.toggle("has-screen", !!stage.querySelector("video.screen"));
+
         stageMsg.hidden = hasVideo;
 
-        stageMsg.textContent = IS_HOST
-            ? "Your camera is off."
-            : "Waiting for the host's video…";
+        if (IS_HOST) {
+            stageMsg.textContent = "Your camera is off.";
+        } else if (mode === "audio") {
+            stageMsg.textContent = "Audio only. You can hear the class. Switch to Slides + audio or Video to see more.";
+        } else if (mode === "slides") {
+            stageMsg.textContent = "Data saver is on. You can hear the host. Slides appear when the host shares their screen.";
+        } else {
+            stageMsg.textContent = "Waiting for the host's video…";
+        }
 
     }
 
@@ -359,6 +607,7 @@ body {
 
         $("micBtn").classList.toggle("off", !me.isMicrophoneEnabled);
         $("camBtn").classList.toggle("off", !me.isCameraEnabled);
+        screenBtn.classList.toggle("on", !!me.isScreenShareEnabled);
 
         $("micBtn").querySelector("i").className = "bx " + (me.isMicrophoneEnabled ? "bx-microphone" : "bx-microphone-off");
         $("camBtn").querySelector("i").className = "bx " + (me.isCameraEnabled ? "bx-video" : "bx-video-off");
@@ -648,14 +897,19 @@ body {
 
     // ---------- listening to the class ----------
 
+    function sourceClass(publication) {
+        return publication && publication.source === lib.Track.Source.ScreenShare ? "screen" : "cam";
+    }
+
     function wire(r) {
 
-        r.on(lib.RoomEvent.TrackSubscribed, (track) => {
+        r.on(lib.RoomEvent.TrackSubscribed, (track, publication) => {
 
             if (track.kind === lib.Track.Kind.Video) {
 
                 const video = track.attach();
 
+                video.className = sourceClass(publication);
                 video.setAttribute("playsinline", "");
 
                 stage.appendChild(video);
@@ -678,6 +932,9 @@ body {
 
         });
 
+        // something new was published: take only what the data saver allows
+        r.on(lib.RoomEvent.TrackPublished, applyOne);
+
         // the host sees their own picture
         r.on(lib.RoomEvent.LocalTrackPublished, (publication) => {
 
@@ -685,6 +942,7 @@ body {
 
                 const video = publication.track.attach();
 
+                video.className = sourceClass(publication);
                 video.muted = true;
                 video.setAttribute("playsinline", "");
 
@@ -712,8 +970,11 @@ body {
         });
 
         r.on(lib.RoomEvent.ParticipantConnected, () => {
+
+            applyMode();
             updateCount();
             renderHostPanel();
+
         });
 
         r.on(lib.RoomEvent.ParticipantDisconnected, (participant) => {
@@ -741,6 +1002,21 @@ body {
                 .slice(0, 2);
 
             speakingText.textContent = names.length ? "🎤 " + names.join(", ") : "";
+
+        });
+
+        // a weak connection gets a hint about the data saver
+        r.on(lib.RoomEvent.ConnectionQualityChanged, (quality, participant) => {
+
+            if (IS_HOST || !participant.isLocal || !saverHint) {
+                return;
+            }
+
+            const weak = quality === lib.ConnectionQuality.Poor || quality === lib.ConnectionQuality.Lost;
+
+            saverHint.textContent = weak && mode === "full"
+                ? "Your connection looks weak. Try Slides + audio or Audio only."
+                : MODE_HINTS[mode];
 
         });
 
@@ -776,15 +1052,17 @@ body {
         controls.hidden = true;
         liveBadge.hidden = true;
         audioBtn.hidden = true;
+        chatBox.hidden = true;
         netText.textContent = "";
         countText.textContent = "";
         speakingText.textContent = "";
 
+        if (saver) saver.hidden = true;
         if (studentBar) studentBar.hidden = true;
         if (hostPanel) hostPanel.hidden = true;
 
         if (removedFromClass) {
-           setGate("You were removed from this class", "The host removed you, so you cannot come back to this class.", "");
+            setGate("You were removed from this class", "The host removed you, so you cannot come back to this class.", "");
         } else if (classEnded) {
             setGate("This class has ended", "Ask the host to start a new one.", "");
         } else if (!leaving) {
@@ -875,11 +1153,14 @@ body {
             wire(room);
 
             try {
-                await room.connect(data.url, data.token);
+                // nothing is received until the data saver has said what this person wants
+                await room.connect(data.url, data.token, { autoSubscribe: false });
             } catch (error) {
                 room = null;
                 throw new Error("Could not connect. The class may be full, or your connection is weak.");
             }
+
+            applyMode();
 
             // this runs right after the tap, which phones need before they allow sound
             try {
@@ -896,6 +1177,11 @@ body {
 
             if (hostPanel) hostPanel.hidden = false;
 
+            if (saver) {
+                saver.hidden = false;
+                paintSaver();
+            }
+
             updateCount();
             updateStageMsg();
             paintControls();
@@ -906,6 +1192,7 @@ body {
             // a second check in case a permission change arrives without an event
             clearInterval(permTimer);
             permTimer = setInterval(syncSpeakerState, 2000);
+
             joinChat();
 
         } catch (error) {
@@ -921,7 +1208,193 @@ body {
 
     }
 
-    joinBtn.addEventListener("click", join);
+    // the button: the host first starts an announced class, then everyone connects
+    async function onJoinClick() {
+
+        if (state === "scheduled") {
+
+            joinBtn.disabled = true;
+            joinBtn.textContent = "Starting…";
+            gateMsg.textContent = "";
+
+            try {
+
+                const response = await fetch("/live/" + CODE + "/go", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: "{}",
+                    credentials: "same-origin"
+                });
+
+                let data = {};
+
+                try {
+                    data = await response.json();
+                } catch (e) {}
+
+                if (response.status === 401 || data.loginRequired) {
+                    window.location.href = "/login?redirect=" + encodeURIComponent("/live/" + CODE);
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error(data.error || "Could not start the class.");
+                }
+
+                state = "live";
+
+                clearInterval(lobbyTimer);
+                clearInterval(pollTimer);
+
+            } catch (error) {
+
+                joinBtn.disabled = false;
+                joinBtn.textContent = "Start class now";
+
+                gateMsg.textContent = error instanceof TypeError
+                    ? "Could not reach the server. Check your connection and try again."
+                    : error.message;
+
+                return;
+
+            }
+
+        }
+
+        join();
+
+    }
+
+    joinBtn.addEventListener("click", onJoinClick);
+
+
+    // ---------- the waiting room ----------
+
+    function showLobby() {
+
+        if (state !== "scheduled") {
+            return;
+        }
+
+        const when = startsAt ? fmt(startsAt) : "";
+        const left = startsAt ? countdown(startsAt) : "";
+
+        if (IS_HOST) {
+
+            const open = !earliest || Date.now() >= earliest.getTime();
+
+            setGate(
+                "Your class is scheduled",
+                "Starts " + when + " (" + left + "). " +
+                    (open ? "You can start it now." : "You can start it " + EARLY + " minutes before that time."),
+                open ? "Start class now" : ""
+            );
+
+            cancelClassBtn.hidden = false;
+
+        } else {
+
+            setGate(
+                "This class starts " + when,
+                "That is " + left + ". Stay on this page. It lets you in as soon as the host starts.",
+                ""
+            );
+
+        }
+
+    }
+
+    // the host started it
+    function onClassLive() {
+
+        if (state !== "scheduled") {
+            return;
+        }
+
+        state = "live";
+
+        clearInterval(lobbyTimer);
+        clearInterval(pollTimer);
+
+        if (!IS_HOST) {
+            setGate("The class is live!", "Tap the button to join.", "Join class");
+        }
+
+    }
+
+    function onClassCancelled() {
+
+        state = "ended";
+        classEnded = true;
+
+        clearInterval(lobbyTimer);
+        clearInterval(pollTimer);
+
+        if (!room) {
+            setGate("This class was cancelled", "The host cancelled it. Check the live classes page for other classes.", "");
+        }
+
+    }
+
+    // a slow backup in case the live connection missed the news
+    async function checkState() {
+
+        try {
+
+            const response = await fetch("/live/" + CODE + "/state", { credentials: "same-origin" });
+
+            if (!response.ok) {
+                return;
+            }
+
+            const data = await response.json();
+
+            if (data.status === "live") {
+                onClassLive();
+            } else if (data.status === "ended") {
+                onClassCancelled();
+            }
+
+        } catch (e) {}
+
+    }
+
+    if (cancelClassBtn) {
+
+        cancelClassBtn.addEventListener("click", async () => {
+
+            if (!confirm("Cancel this class? People waiting for it will be told.")) {
+                return;
+            }
+
+            cancelClassBtn.disabled = true;
+
+            try {
+
+                const response = await fetch("/live/" + CODE + "/cancel", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: "{}",
+                    credentials: "same-origin"
+                });
+
+                if (!response.ok) {
+                    throw new Error("Failed");
+                }
+
+                window.location.href = "/live";
+
+            } catch (e) {
+
+                cancelClassBtn.disabled = false;
+
+                alert("Could not cancel the class. Check your connection and try again.");
+
+            }
+
+        });
+
+    }
 
 
     // ---------- buttons ----------
@@ -964,6 +1437,11 @@ body {
 
     if (IS_HOST) {
 
+        // phones cannot share their screen
+        if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+            screenBtn.hidden = false;
+        }
+
         $("micBtn").addEventListener("click", async () => {
 
             if (!room) {
@@ -990,6 +1468,28 @@ body {
                 await room.localParticipant.setCameraEnabled(!room.localParticipant.isCameraEnabled);
             } catch (e) {
                 netText.textContent = "Could not change the camera.";
+            }
+
+            paintControls();
+
+        });
+
+        screenBtn.addEventListener("click", async () => {
+
+            if (!room) {
+                return;
+            }
+
+            try {
+
+                await room.localParticipant.setScreenShareEnabled(!room.localParticipant.isScreenShareEnabled);
+
+                netText.textContent = "";
+
+            } catch (e) {
+
+                netText.textContent = "Could not share your screen.";
+
             }
 
             paintControls();
@@ -1036,19 +1536,7 @@ body {
     }
 
 
-
     // ---------- class chat ----------
-
-    let classEnded = false;
-    let removedFromClass = false;
-
-    const chatBox = $("chat");
-    const chatList = $("chatList");
-    const chatForm = $("chatForm");
-    const chatInput = $("chatInput");
-    const chatNote = $("chatNote");
-
-    const socket = window.io ? window.io() : null;
 
     function nearBottom() {
         return chatList.scrollHeight - chatList.scrollTop - chatList.clientHeight < 60;
@@ -1135,7 +1623,7 @@ body {
                 return;
             }
 
-            if (reply.ended) {
+            if (reply.ended || reply.scheduled) {
                 return;
             }
 
@@ -1156,7 +1644,40 @@ body {
 
     }
 
+    // in the waiting room the socket only waits for the "started" news
+    function joinLobby() {
+
+        socket.emit("liveJoin", { code: CODE }, (reply) => {
+
+            if (!reply) {
+                return;
+            }
+
+            if (reply.ended) {
+                onClassCancelled();
+            } else if (reply.ok) {
+                // it went live while we were connecting
+                onClassLive();
+            }
+
+        });
+
+    }
+
     if (socket) {
+
+        socket.on("connect", () => {
+
+            if (state === "scheduled") {
+                joinLobby();
+            } else {
+                joinChat();
+            }
+
+        });
+
+        socket.on("liveStarted", onClassLive);
+        socket.on("liveCancelled", onClassCancelled);
 
         socket.on("liveMessage", addMessage);
 
@@ -1189,9 +1710,6 @@ body {
             }
 
         });
-
-        // after a dropped connection the server must be told again
-        socket.on("connect", joinChat);
 
     }
 
@@ -1277,13 +1795,23 @@ body {
 
     updateStageMsg();
 
-    if (ENDED) {
+    if (state === "ended") {
+
+        classEnded = true;
 
         setGate("This class has ended", "Ask the host to start a new one.", "");
 
     } else if (!lib) {
 
         setGate("Could not load the video tools", "Check your connection, then reload this page.", "");
+
+    } else if (state === "scheduled") {
+
+        showLobby();
+
+        // the countdown ticks, and a slow check backs up the live connection
+        lobbyTimer = setInterval(showLobby, 30000);
+        pollTimer = setInterval(checkState, 60000);
 
     } else if (IS_HOST) {
 

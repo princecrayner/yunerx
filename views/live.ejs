@@ -14,7 +14,7 @@
 
 .start-card { max-width: 640px; background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 3px 15px rgba(0,0,0,.06); }
 .start-card h3 { margin: 0 0 4px; font-size: 18px; }
-.start-card p { margin: 0 0 12px; color: #667; font-size: 13px; }
+.start-card > p { margin: 0 0 12px; color: #667; font-size: 13px; }
 
 .start-card input {
     width: 100%; padding: 12px 14px; margin-bottom: 12px;
@@ -23,6 +23,13 @@
 }
 
 .start-card input:focus { border-color: #4169e1; }
+
+.btn-row { display: flex; gap: 10px; }
+.btn-row .mk-btn { flex: 1; }
+
+.when-box { margin-top: 14px; padding-top: 14px; border-top: 1px solid #eee; }
+.when-box label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+.when-box .hint { margin: 10px 0 0; color: #778; font-size: 12px; line-height: 1.5; }
 
 .msg { margin: 10px 0 0; min-height: 18px; color: #c0392b; font-size: 14px; }
 
@@ -33,12 +40,18 @@
 
 .room-card { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 16px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
 .room-dot { width: 12px; height: 12px; flex: none; border-radius: 50%; background: #e11d48; box-shadow: 0 0 0 4px rgba(225,29,72,.15); }
+.room-dot.soon { background: #4169e1; box-shadow: 0 0 0 4px rgba(65,105,225,.15); }
+
 .room-info { min-width: 0; flex: 1; }
 .room-info b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.room-info small { color: #778; font-size: 12px; }
+.room-info small { color: #778; font-size: 12px; line-height: 1.5; }
 
-.empty-rooms { max-width: 640px; text-align: center; padding: 36px 20px; color: #778; background: #fff; border-radius: 16px; }
-.empty-rooms i { font-size: 48px; color: #9aa4c4; display: block; margin-bottom: 6px; }
+.room-actions { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.room-actions .mk-btn { padding: 9px 14px; font-size: 14px; }
+
+.empty-rooms { max-width: 640px; text-align: center; padding: 30px 20px; color: #778; background: #fff; border-radius: 16px; }
+.empty-rooms i { font-size: 44px; color: #9aa4c4; display: block; margin-bottom: 6px; }
+.empty-rooms p { margin: 0; }
 
 </style>
 
@@ -59,15 +72,40 @@
 
     <section class="start-card">
 
-        <h3>Start a class</h3>
+        <h3>Host a class</h3>
 
-        <p>Up to <%= maxParticipants %> people. It closes by itself after <%= maxMinutes %> minutes.</p>
+        <p>Up to <%= maxParticipants %> people. A class closes by itself after <%= maxMinutes %> minutes.</p>
 
         <input type="text" id="titleInput" maxlength="80" placeholder="e.g. Algebra revision, Level 100" autocomplete="off">
 
-        <button type="button" class="mk-btn mk-btn-blue mk-btn-block" id="startBtn">
-            <i class='bx bx-video'></i> Start class
-        </button>
+        <div class="btn-row">
+
+            <button type="button" class="mk-btn mk-btn-blue" id="startBtn">
+                <i class='bx bx-video'></i> Start now
+            </button>
+
+            <button type="button" class="mk-btn mk-btn-light" id="laterBtn">
+                <i class='bx bx-calendar'></i> Schedule
+            </button>
+
+        </div>
+
+        <div class="when-box" id="whenBox" hidden>
+
+            <label for="whenInput">Date and time (your local time)</label>
+
+            <input type="datetime-local" id="whenInput">
+
+            <button type="button" class="mk-btn mk-btn-blue mk-btn-block" id="scheduleBtn">
+                <i class='bx bx-calendar-check'></i> Schedule class
+            </button>
+
+            <p class="hint">
+                Students will see it under "Coming up". You can start it up to <%= earlyMinutes %> minutes early.
+                You can have <%= maxScheduled %> classes waiting at once.
+            </p>
+
+        </div>
 
         <p class="msg" id="startMsg"></p>
 
@@ -99,13 +137,59 @@
                         <b><%= room.title %></b>
                         <small>
                             <%= String(room.hostId._id) === myId ? "Your class" : "Hosted by " + room.hostId.username %>
-                            · started <%= timeAgo(room.createdAt) %>
+                            · started <%= timeAgo(room.startedAt || room.createdAt) %>
                         </small>
                     </div>
 
-                    <a href="/live/<%= room.code %>" class="mk-btn mk-btn-blue">
-                        <%= String(room.hostId._id) === myId ? "Open" : "Join" %>
-                    </a>
+                    <div class="room-actions">
+                        <a href="/live/<%= room.code %>" class="mk-btn mk-btn-blue">
+                            <%= String(room.hostId._id) === myId ? "Open" : "Join" %>
+                        </a>
+                    </div>
+
+                </div>
+
+            <% }) %>
+
+        </div>
+
+    <% } %>
+
+    <h2 class="section-title">Coming up</h2>
+
+    <% if (!upcoming.length) { %>
+
+        <div class="empty-rooms">
+            <i class='bx bx-calendar'></i>
+            <p>No classes are scheduled yet.</p>
+        </div>
+
+    <% } else { %>
+
+        <div class="room-list" id="upcomingList">
+
+            <% upcoming.forEach(function (room) { %>
+
+                <% const mine = String(room.hostId._id) === myId; %>
+
+                <div class="room-card" data-code="<%= room.code %>" data-start="<%= new Date(room.startsAt).toISOString() %>">
+
+                    <span class="room-dot soon"></span>
+
+                    <div class="room-info">
+                        <b><%= room.title %></b>
+                        <small>
+                            <%= mine ? "Your class" : "Hosted by " + room.hostId.username %><br>
+                            <span class="when"></span> · <span class="cd"></span>
+                        </small>
+                    </div>
+
+                    <div class="room-actions">
+                        <a href="/live/<%= room.code %>" class="mk-btn mk-btn-light"><%= mine ? "Open" : "View" %></a>
+                        <% if (mine) { %>
+                            <button type="button" class="mk-btn mk-btn-red cancel-class">Cancel</button>
+                        <% } %>
+                    </div>
 
                 </div>
 
@@ -126,8 +210,128 @@
 
     const $ = (id) => document.getElementById(id);
 
+    const titleInput = $("titleInput");
     const startBtn = $("startBtn");
+    const laterBtn = $("laterBtn");
+    const scheduleBtn = $("scheduleBtn");
+    const whenBox = $("whenBox");
+    const whenInput = $("whenInput");
     const msg = $("startMsg");
+
+    // times are shown in each person's own timezone
+    function fmt(date) {
+
+        return date.toLocaleString(undefined, {
+            weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit"
+        });
+
+    }
+
+    function countdown(date) {
+
+        const ms = date.getTime() - Date.now();
+        const min = Math.round(Math.abs(ms) / 60000);
+
+        if (ms < -60000) {
+            return min < 60 ? "due " + min + " min ago" : "due " + Math.round(min / 60) + " h ago";
+        }
+
+        if (ms < 60000) {
+            return "any moment now";
+        }
+
+        if (min < 60) {
+            return "in " + min + " min";
+        }
+
+        const hours = Math.floor(min / 60);
+
+        if (hours < 24) {
+            return "in " + hours + " h " + (min % 60) + " min";
+        }
+
+        const days = Math.floor(hours / 24);
+
+        return "in " + days + (days === 1 ? " day" : " days");
+
+    }
+
+    function paintTimes() {
+
+        document.querySelectorAll("#upcomingList .room-card").forEach((card) => {
+
+            const date = new Date(card.dataset.start);
+
+            card.querySelector(".when").textContent = fmt(date);
+            card.querySelector(".cd").textContent = countdown(date);
+
+        });
+
+    }
+
+    paintTimes();
+
+    setInterval(paintTimes, 30000);
+
+    function pad(n) {
+        return String(n).padStart(2, "0");
+    }
+
+    function toInput(date) {
+
+        return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) +
+               "T" + pad(date.getHours()) + ":" + pad(date.getMinutes());
+
+    }
+
+    async function send(url, body) {
+
+        const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body || {}),
+            credentials: "same-origin"
+        });
+
+        let data = {};
+
+        try {
+            data = await response.json();
+        } catch (e) {}
+
+        if (response.status === 401 || data.loginRequired) {
+            window.location.href = "/login?redirect=/live";
+            return null;
+        }
+
+        if (!response.ok) {
+            throw new Error(data.error || "Something went wrong.");
+        }
+
+        return data;
+
+    }
+
+    function showError(error) {
+
+        msg.textContent = error instanceof TypeError
+            ? "Could not reach the server. Check your connection and try again."
+            : error.message;
+
+    }
+
+    function checkTitle() {
+
+        const title = titleInput.value.trim();
+
+        if (title.length < 3) {
+            msg.textContent = "Give the class a title (at least 3 characters).";
+            return null;
+        }
+
+        return title;
+
+    }
 
     $("backBtn").addEventListener("click", () => {
 
@@ -141,12 +345,14 @@
 
     $("refreshBtn").addEventListener("click", () => window.location.reload());
 
+
+    // ----- start now -----
+
     startBtn.addEventListener("click", async () => {
 
-        const title = $("titleInput").value.trim();
+        const title = checkTitle();
 
-        if (title.length < 3) {
-            msg.textContent = "Give the class a title (at least 3 characters).";
+        if (!title) {
             return;
         }
 
@@ -155,37 +361,113 @@
 
         try {
 
-            const response = await fetch("/live/start", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ title: title }),
-                credentials: "same-origin"
-            });
+            const data = await send("/live/start", { title: title });
 
-            let data = {};
-
-            try {
-                data = await response.json();
-            } catch (e) {}
-
-            if (response.status === 401 || data.loginRequired) {
-                window.location.href = "/login?redirect=/live";
-                return;
+            if (data) {
+                window.location.href = "/live/" + data.code;
             }
-
-            if (!response.ok) {
-                throw new Error(data.error || "Could not start the class.");
-            }
-
-            window.location.href = "/live/" + data.code;
 
         } catch (error) {
 
-            msg.textContent = error instanceof TypeError
-                ? "Could not reach the server. Check your connection and try again."
-                : error.message;
+            showError(error);
 
             startBtn.disabled = false;
+
+        }
+
+    });
+
+
+    // ----- schedule for later -----
+
+    laterBtn.addEventListener("click", () => {
+
+        whenBox.hidden = !whenBox.hidden;
+
+        if (!whenBox.hidden) {
+
+            const now = Date.now();
+
+            whenInput.min = toInput(new Date(now + 5 * 60000));
+            whenInput.max = toInput(new Date(now + 14 * 24 * 3600000));
+
+            if (!whenInput.value) {
+                whenInput.value = toInput(new Date(now + 60 * 60000));
+            }
+
+        }
+
+    });
+
+    scheduleBtn.addEventListener("click", async () => {
+
+        const title = checkTitle();
+
+        if (!title) {
+            return;
+        }
+
+        const when = new Date(whenInput.value);
+
+        if (!whenInput.value || isNaN(when.getTime())) {
+            msg.textContent = "Choose a date and time.";
+            return;
+        }
+
+        scheduleBtn.disabled = true;
+        msg.textContent = "";
+
+        try {
+
+            // the time is sent in a form that does not depend on anyone's timezone
+            const data = await send("/live/schedule", { title: title, startsAt: when.toISOString() });
+
+            if (data) {
+                window.location.reload();
+            }
+
+        } catch (error) {
+
+            showError(error);
+
+            scheduleBtn.disabled = false;
+
+        }
+
+    });
+
+
+    // ----- cancel one of my scheduled classes -----
+
+    document.addEventListener("click", async (event) => {
+
+        const button = event.target.closest(".cancel-class");
+
+        if (!button) {
+            return;
+        }
+
+        const card = button.closest(".room-card");
+
+        if (!confirm("Cancel this class? People waiting for it will be told.")) {
+            return;
+        }
+
+        button.disabled = true;
+
+        try {
+
+            const data = await send("/live/" + card.dataset.code + "/cancel");
+
+            if (data) {
+                card.remove();
+            }
+
+        } catch (error) {
+
+            button.disabled = false;
+
+            alert(error instanceof TypeError ? "Could not reach the server. Check your connection." : error.message);
 
         }
 

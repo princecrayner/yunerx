@@ -18,6 +18,10 @@ function roomName(code) {
     return "live:" + code;
 }
 
+function lobbyName(code) {
+    return "livelobby:" + code;
+}
+
 // What the students see of a message (never the sender's account id)
 function publicView(record) {
 
@@ -59,8 +63,17 @@ function init(server) {
                     return answer({ error: "Could not open the chat." });
                 }
 
-                if (!room || room.status !== "live") {
+                if (!room || room.status === "ended") {
                     return answer({ ended: true });
+                }
+
+                // announced for later: wait in the lobby until the host starts it
+                if (room.status === "scheduled") {
+
+                    socket.join(lobbyName(code));
+
+                    return answer({ scheduled: true });
+
                 }
 
                 if ((room.removed || []).some((id) => String(id) === String(user._id))) {
@@ -237,4 +250,28 @@ function closeRoom(code) {
 
 }
 
-module.exports = { init, senderOf, kick, purgeUser, closeRoom };
+// The host started a class that was waiting in the lobby
+function announceStart(code) {
+
+    if (!io) {
+        return;
+    }
+
+    io.to(lobbyName(code)).emit("liveStarted");
+    io.in(lobbyName(code)).socketsLeave(lobbyName(code));
+
+}
+
+// The host cancelled a class that was waiting in the lobby
+function announceCancelled(code) {
+
+    if (!io) {
+        return;
+    }
+
+    io.to(lobbyName(code)).emit("liveCancelled");
+    io.in(lobbyName(code)).socketsLeave(lobbyName(code));
+
+}
+
+module.exports = { init, senderOf, kick, purgeUser, closeRoom, announceStart, announceCancelled };
