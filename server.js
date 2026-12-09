@@ -6,6 +6,7 @@ const docsRoutes = require("./routes/docs");
 const User = require("./models/User");
 const pdfRoutes = require("./routes/pdfs");
 const liveChat = require("./sockets/liveChat");
+const path = require("path");
 
 const Product = require("./models/Product");
 const Group = require("./models/Group");
@@ -55,6 +56,19 @@ const PORT = process.env.PORT || 4000;
 app.set("view engine", "ejs");
 app.use(express.static("public", {
     dotfiles: "allow"
+}));
+
+
+// PDF.js, served from your own server (its worker must come from the same address as the page)
+app.use("/vendor/pdfjs", express.static(path.join(__dirname, "node_modules", "pdfjs-dist", "build"), {
+    maxAge: "1d",
+    setHeaders: (res, filePath) => {
+
+        if (filePath.endsWith(".mjs")) {
+            res.setHeader("Content-Type", "text/javascript; charset=utf-8");
+        }
+
+    }
 }));
 
 app.use(bodyParser.urlencoded({ extended: true }));

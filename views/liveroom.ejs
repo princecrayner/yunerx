@@ -165,6 +165,29 @@ body {
 .status { display: flex; justify-content: space-between; gap: 10px; color: #9aa6d6; font-size: 13px; }
 .speaking { color: #b7f5c9; font-size: 13px; min-height: 16px; }
 
+
+/* slides (host) */
+
+.slides-panel { background: #111936; border-radius: 14px; padding: 14px; }
+.slides-panel.collapsed { position: fixed; left: -9999px; top: 0; width: 360px; }
+
+.slides-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.slides-head b { font-size: 15px; }
+
+.slides-help { margin: 0 0 12px; color: #9aa6d6; font-size: 13px; line-height: 1.5; }
+
+.slides-canvas { display: block; width: 100%; aspect-ratio: 16 / 9; background: #111; border-radius: 10px; margin-bottom: 12px; }
+
+.slides-nav { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 12px; }
+.slides-nav span { min-width: 64px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.slides-nav .ctl:disabled { opacity: .4; cursor: not-allowed; }
+
+.slides-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.slides-actions .btn { flex: 1 1 180px; text-align: center; cursor: pointer; }
+
+.slides-status { margin: 10px 0 0; min-height: 16px; color: #b7f5c9; font-size: 13px; line-height: 1.4; }
+.slides-status.error { color: #ff8a9b; }
+
 </style>
 
 </head>
@@ -217,6 +240,9 @@ body {
             <button type="button" class="ctl" id="micBtn" aria-label="Microphone"><i class='bx bx-microphone'></i></button>
             <button type="button" class="ctl" id="camBtn" aria-label="Camera"><i class='bx bx-video'></i></button>
             <button type="button" class="ctl" id="screenBtn" aria-label="Share screen" hidden><i class='bx bx-laptop'></i></button>
+            
+            <button type="button" class="ctl" id="slidesBtn" aria-label="Show slides"><i class='bx bx-images'></i></button>
+            
             <button type="button" class="btn btn-red" id="endBtn">End class</button>
         <% } else { %>
             <button type="button" class="btn btn-red" id="leaveBtn">Leave class</button>
@@ -243,6 +269,38 @@ body {
     <% } %>
 
     <% if (isHost) { %>
+    
+         <section class="slides-panel collapsed" id="slidesPanel">
+
+            <div class="slides-head">
+                <b>🖼 Slides</b>
+                <button type="button" class="mini" id="slidesHide">Hide</button>
+            </div>
+
+            <p class="slides-help">
+                Show a PDF or pictures to the class. This works on a phone too.
+                Landscape slides look best. In PowerPoint, choose Export, then PDF.
+            </p>
+
+            <canvas class="slides-canvas" id="slidesCanvas" width="1280" height="720"></canvas>
+
+            <div class="slides-nav" id="slidesNav" hidden>
+                <button type="button" class="ctl" id="slidePrev" aria-label="Previous slide"><i class='bx bx-chevron-left'></i></button>
+                <span id="slideCounter"></span>
+                <button type="button" class="ctl" id="slideNext" aria-label="Next slide"><i class='bx bx-chevron-right'></i></button>
+            </div>
+
+            <div class="slides-actions">
+                <button type="button" class="btn btn-blue" id="slidesStart" hidden>Show to the class</button>
+                <button type="button" class="btn btn-red" id="slidesStop" hidden>Stop showing</button>
+                <label class="btn btn-dark" for="slidesFile" id="slidesPick">Choose a PDF or pictures</label>
+            </div>
+
+            <input type="file" id="slidesFile" accept="application/pdf,image/*" multiple hidden>
+
+            <p class="slides-status" id="slidesStatus"></p>
+
+        </section>
 
         <section class="host-panel" id="hostPanel" hidden>
 
@@ -366,6 +424,13 @@ body {
     let room = null;
     let leaving = false;
     let wakeLock = null;
+    
+    // lets the slides tool (further down the page) reach what it needs
+    window.liveBridge = {
+        lib: lib,
+        getRoom: () => room,
+        note: (text) => { netText.textContent = text; }
+    };
 
     let handRaised = false;
     let lastHandToggle = 0;
@@ -569,7 +634,7 @@ body {
         } else if (mode === "audio") {
             stageMsg.textContent = "Audio only. You can hear the class. Switch to Slides + audio or Video to see more.";
         } else if (mode === "slides") {
-            stageMsg.textContent = "Data saver is on. You can hear the host. Slides appear when the host shares their screen.";
+            stageMsg.textContent = "Data saver is on. You can hear the host. Slides appear when the host shows slides or shares their screen.";
         } else {
             stageMsg.textContent = "Waiting for the host's video…";
         }
@@ -1826,6 +1891,521 @@ body {
 })();
 
 </script>
+
+
+<% if (isHost) { %>
+<script>
+
+(function () {
+
+    const bridge = window.liveBridge;
+
+    if (!bridge) {
+        return;
+    }
+
+    const lib = bridge.lib;
+
+    const $ = (id) => document.getElementById(id);
+
+    const panel = $("slidesPanel");
+    const canvas = $("slidesCanvas");
+    const ctx = canvas.getContext("2d");
+    const slidesBtn = $("slidesBtn");
+    const hideBtn = $("slidesHide");
+    const fileInput = $("slidesFile");
+    const pickBtn = $("slidesPick");
+    const nav = $("slidesNav");
+    const prevBtn = $("slidePrev");
+    const nextBtn = $("slideNext");
+    const counter = $("slideCounter");
+    const startBtn = $("slidesStart");
+    const stopBtn = $("slidesStop");
+    const status = $("slidesStatus");
+    const screenBtn = $("screenBtn");
+
+    const W = canvas.width;
+    const H = canvas.height;
+
+    const MAX_PDF_BYTES = 25 * 1024 * 1024;
+    const MAX_PAGES = 60;
+    const MAX_IMAGES = 40;
+    const SLIDE_BITRATE = 700000;      // raise this if the text looks blurry
+    const SLIDE_FPS = 5;
+
+    let pdfjs = null;
+    let deck = null;           // { kind: "pdf", count, pdf } or { kind: "images", count, blobs }
+    let current = null;        // the picture of the slide being shown (a canvas or an ImageBitmap)
+    let index = 0;
+    let wantedIndex = 0;
+    let busy = false;
+    let loading = false;
+
+    let presenting = false;
+    let track = null;
+    let publishedRoom = null;
+    let redrawTimer = null;
+
+
+    // ---------- drawing ----------
+
+    function say(text, isError) {
+
+        status.textContent = text || "";
+        status.classList.toggle("error", !!isError);
+
+    }
+
+    function paintCanvas() {
+
+        ctx.fillStyle = "#111";
+        ctx.fillRect(0, 0, W, H);
+
+        if (!current) {
+            return;
+        }
+
+        const scale = Math.min(W / current.width, H / current.height);
+        const w = current.width * scale;
+        const h = current.height * scale;
+
+        ctx.drawImage(current, (W - w) / 2, (H - h) / 2, w, h);
+
+    }
+
+    function paintUi() {
+
+        const hasDeck = !!deck;
+
+        nav.hidden = !hasDeck;
+        startBtn.hidden = !hasDeck || presenting;
+        stopBtn.hidden = !presenting;
+
+        pickBtn.textContent = hasDeck ? "Choose different slides" : "Choose a PDF or pictures";
+        pickBtn.style.opacity = loading ? ".6" : "";
+        pickBtn.style.pointerEvents = loading ? "none" : "";
+
+        if (hasDeck) {
+            counter.textContent = (index + 1) + " / " + deck.count;
+            prevBtn.disabled = index <= 0;
+            nextBtn.disabled = index >= deck.count - 1;
+        }
+
+        slidesBtn.classList.toggle("on", presenting);
+
+        // a screen share and slides cannot be shown at the same time
+        screenBtn.disabled = presenting;
+
+    }
+
+    // draws one slide (a PDF page is drawn only when it is needed, so a phone never holds the whole file)
+    async function renderSlide(i) {
+
+        let next;
+
+        if (deck.kind === "pdf") {
+
+            const page = await deck.pdf.getPage(i + 1);
+
+            const base = page.getViewport({ scale: 1 });
+
+            // drawn a little larger than the picture that is sent, then scaled down: sharper text
+            const scale = Math.min(W / base.width, H / base.height) * 1.5;
+
+            const viewport = page.getViewport({ scale: scale });
+
+            const off = document.createElement("canvas");
+
+            off.width = Math.ceil(viewport.width);
+            off.height = Math.ceil(viewport.height);
+
+            await page.render({ canvasContext: off.getContext("2d"), canvas: off, viewport: viewport }).promise;
+
+            page.cleanup();
+
+            next = off;
+
+        } else {
+
+            next = await createImageBitmap(deck.blobs[i]);
+
+        }
+
+        if (current && current.close) {
+            current.close();
+        }
+
+        current = next;
+
+    }
+
+    async function goTo(target) {
+
+        if (!deck) {
+            return;
+        }
+
+        wantedIndex = Math.max(0, Math.min(deck.count - 1, target));
+
+        if (busy) {
+            return;
+        }
+
+        busy = true;
+
+        try {
+
+            let shown = -1;
+
+            // if the host taps quickly, only the last slide asked for is drawn in the end
+            while (shown !== wantedIndex) {
+
+                const next = wantedIndex;
+
+                await renderSlide(next);
+
+                shown = next;
+                index = next;
+
+                paintCanvas();
+                paintUi();
+
+            }
+
+        } catch (error) {
+
+            console.error("Slide error:", error);
+
+            say("Could not show that slide.", true);
+
+        }
+
+        busy = false;
+
+    }
+
+
+    // ---------- choosing the slides ----------
+
+    async function loadPdfjs() {
+
+        if (!pdfjs) {
+
+            pdfjs = await import("/vendor/pdfjs/pdf.min.mjs");
+
+            pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.mjs";
+
+        }
+
+        return pdfjs;
+
+    }
+
+    // a picture is shrunk to at most 1600 pixels and kept as a small file until its turn comes
+    async function shrink(file) {
+
+        const bitmap = await createImageBitmap(file);
+
+        const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+
+        const off = document.createElement("canvas");
+
+        off.width = Math.round(bitmap.width * scale);
+        off.height = Math.round(bitmap.height * scale);
+
+        const pen = off.getContext("2d");
+
+        pen.fillStyle = "#fff";
+        pen.fillRect(0, 0, off.width, off.height);
+        pen.drawImage(bitmap, 0, 0, off.width, off.height);
+
+        bitmap.close();
+
+        return new Promise((resolve, reject) => {
+
+            off.toBlob((blob) => blob ? resolve(blob) : reject(new Error("blob")), "image/jpeg", 0.85);
+
+        });
+
+    }
+
+    async function loadDeck(files) {
+
+        loading = true;
+
+        paintUi();
+        say("Preparing…");
+
+        try {
+
+            const pdfFile = files.find((file) => file.type === "application/pdf" || /\.pdf$/i.test(file.name));
+
+            let next;
+            let extra = "";
+
+            if (pdfFile) {
+
+                if (pdfFile.size > MAX_PDF_BYTES) {
+                    throw new Error("That PDF is over 25 MB. Try a smaller file.");
+                }
+
+                const pdfjsLib = await loadPdfjs();
+
+                const data = new Uint8Array(await pdfFile.arrayBuffer());
+
+                // isEvalSupported off: older versions of PDF.js could run code hidden inside a PDF
+                const pdf = await pdfjsLib.getDocument({ data: data, isEvalSupported: false }).promise;
+
+                if (pdf.numPages > MAX_PAGES) {
+
+                    const pages = pdf.numPages;
+
+                    await pdf.destroy();
+
+                    throw new Error("That PDF has " + pages + " pages. The limit is " + MAX_PAGES + ".");
+
+                }
+
+                next = { kind: "pdf", count: pdf.numPages, pdf: pdf };
+
+            } else {
+
+                const all = files.filter((file) => file.type.startsWith("image/"));
+                const pictures = all.slice(0, MAX_IMAGES);
+
+                if (!pictures.length) {
+                    throw new Error("Choose a PDF or some pictures.");
+                }
+
+                if (all.length > pictures.length) {
+                    extra = " Only the first " + MAX_IMAGES + " pictures were used.";
+                }
+
+                const blobs = [];
+
+                for (let i = 0; i < pictures.length; i++) {
+
+                    say("Preparing picture " + (i + 1) + " of " + pictures.length + "…");
+
+                    try {
+                        blobs.push(await shrink(pictures[i]));
+                    } catch (e) {
+                        throw new Error("Picture " + (i + 1) + " could not be read. Use JPG or PNG pictures.");
+                    }
+
+                }
+
+                next = { kind: "images", count: blobs.length, blobs: blobs };
+
+            }
+
+            const old = deck;
+
+            deck = next;
+            index = 0;
+            wantedIndex = 0;
+
+            if (old && old.pdf) {
+                old.pdf.destroy().catch(() => {});
+            }
+
+            await goTo(0);
+
+            say(
+                deck.count + (deck.count === 1 ? " slide" : " slides") + " ready." + extra +
+                (presenting ? "" : " Tap “Show to the class” when you want students to see them.")
+            );
+
+        } catch (error) {
+
+            console.error("Load slides error:", error);
+
+            say(error.message && error.message.length < 140 ? error.message : "Could not open that file.", true);
+
+        }
+
+        loading = false;
+
+        paintUi();
+
+    }
+
+
+    // ---------- showing the slides to the class ----------
+
+    async function startPresenting() {
+
+        const room = bridge.getRoom();
+
+        if (!room || !deck) {
+            say("Join the class first, then choose your slides.", true);
+            return;
+        }
+
+        startBtn.disabled = true;
+
+        try {
+
+            // slides replace a screen share
+            if (room.localParticipant.isScreenShareEnabled) {
+                await room.localParticipant.setScreenShareEnabled(false);
+            }
+
+            paintCanvas();
+
+            const stream = canvas.captureStream(SLIDE_FPS);
+
+            track = stream.getVideoTracks()[0];
+
+            // tells the browser this picture is text, so it is kept sharp
+            track.contentHint = "text";
+
+            await room.localParticipant.publishTrack(track, {
+                source: lib.Track.Source.ScreenShare,
+                name: "slides",
+                simulcast: false,
+                screenShareEncoding: { maxBitrate: SLIDE_BITRATE, maxFramerate: SLIDE_FPS }
+            });
+
+            publishedRoom = room;
+            presenting = true;
+
+            // the picture is redrawn now and then so frames keep flowing
+            redrawTimer = setInterval(tick, 400);
+
+            say("Students can see your slides now. Keep this page open.");
+
+        } catch (error) {
+
+            console.error("Present slides error:", error);
+
+            if (track) {
+                track.stop();
+                track = null;
+            }
+
+            say("Could not show your slides. Please try again.", true);
+
+        }
+
+        startBtn.disabled = false;
+
+        paintUi();
+
+    }
+
+    async function stopPresenting(quiet) {
+
+        clearInterval(redrawTimer);
+
+        const room = publishedRoom;
+        const oldTrack = track;
+
+        presenting = false;
+        publishedRoom = null;
+        track = null;
+
+        if (oldTrack) {
+
+            try {
+
+                if (room && bridge.getRoom() === room) {
+                    await room.localParticipant.unpublishTrack(oldTrack);
+                }
+
+            } catch (e) {}
+
+            oldTrack.stop();
+
+        }
+
+        if (!quiet) {
+            say(deck ? "Stopped. Students no longer see the slides." : "");
+        }
+
+        paintUi();
+
+    }
+
+    // keeps frames flowing, and stops by itself if the class ended or the connection was replaced
+    function tick() {
+
+        if (!presenting) {
+            return;
+        }
+
+        if (bridge.getRoom() !== publishedRoom) {
+            stopPresenting(true);
+            return;
+        }
+
+        paintCanvas();
+
+    }
+
+
+    // ---------- buttons ----------
+
+    slidesBtn.addEventListener("click", () => panel.classList.toggle("collapsed"));
+    hideBtn.addEventListener("click", () => panel.classList.add("collapsed"));
+
+    fileInput.addEventListener("change", () => {
+
+        const files = Array.from(fileInput.files || []);
+
+        fileInput.value = "";
+
+        if (files.length && !loading) {
+            loadDeck(files);
+        }
+
+    });
+
+    prevBtn.addEventListener("click", () => goTo(wantedIndex - 1));
+    nextBtn.addEventListener("click", () => goTo(wantedIndex + 1));
+
+    startBtn.addEventListener("click", startPresenting);
+    stopBtn.addEventListener("click", () => stopPresenting(false));
+
+    // arrow keys flip the slides on a laptop
+    document.addEventListener("keydown", (event) => {
+
+        if (!deck || event.ctrlKey || event.metaKey || event.altKey) {
+            return;
+        }
+
+        if (!presenting && panel.classList.contains("collapsed")) {
+            return;
+        }
+
+        const tag = (event.target.tagName || "").toLowerCase();
+
+        if (tag === "input" || tag === "textarea") {
+            return;
+        }
+
+        if (event.key === "ArrowRight" || event.key === "PageDown") {
+
+            event.preventDefault();
+            goTo(wantedIndex + 1);
+
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+
+            event.preventDefault();
+            goTo(wantedIndex - 1);
+
+        }
+
+    });
+
+    paintCanvas();
+    paintUi();
+
+})();
+
+</script>
+<% } %>
+
 
 </body>
 </html>
