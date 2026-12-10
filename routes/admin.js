@@ -42,47 +42,27 @@ router.get("/", async (req, res) => {
         });
         
         
-      const quizzes = await Question.aggregate([
-    {
-        $match: {
-            type: "objective"
-        }
-    },
-    {
-        $group: {
-            _id: {
-                level: "$level",
-                section: "$section",
-                category: "$category",
-                subject: "$subject",
-                quiz: "$quiz"
+        const quizzes = await Question.aggregate([
+            { $match: { type: { $in: ["objective", "fill"] } } },
+            {
+                $group: {
+                    _id: { subject: "$subject", quiz: "$quiz", type: "$type" },
+                    questionCount: { $sum: 1 }
+                }
             },
-            questionCount: {
-                $sum: 1
-            }
-        }
-    },
-    {
-        $project: {
-            _id: 1,
-            level: "$_id.level",
-            section: "$_id.section",
-            category: "$_id.category",
-            subject: "$_id.subject",
-            quiz: "$_id.quiz",
-            questionCount: 1
-        }
-    },
-    {
-        $sort: {
-            level: 1,
-            category: 1,
-            subject: 1,
-            quiz: 1
-        }
-    }
-]);
-
+            {
+                $project: {
+                    _id: 0,
+                    subject: "$_id.subject",
+                    quiz: "$_id.quiz",
+                    type: "$_id.type",
+                    questionCount: 1
+                }
+            },
+            { $sort: { subject: 1, quiz: 1, type: 1 } }
+        ]);
+        
+        
 
         const openReports = await Report.countDocuments({ status: "open" });
 
@@ -141,9 +121,7 @@ router.post(
 
             await objectivePDF.save();
 
-            res.send(
-                "✅ Objective Past Question PDF uploaded successfully!"
-            );
+            res.redirect("/admin?done=objective-uploaded#lib-objective");
 
         } catch (err) {
 
@@ -225,7 +203,7 @@ router.post(
                 }
             );
 
-            res.redirect("/admin");
+            res.redirect("/admin?done=objective-updated#lib-objective");
 
         } catch (err) {
 
@@ -281,7 +259,7 @@ router.post("/delete-objective-pdf/:id",
                 req.params.id
             );
 
-            res.redirect("/admin");
+              res.redirect("/admin?done=objective-deleted#lib-objective");
 
         } catch (err) {
 
@@ -349,9 +327,7 @@ router.post(
 
             console.log("===== THEORY PDF UPLOAD SUCCESS =====");
 
-            res.send(
-                "✅ Theory Past Question PDF uploaded successfully!"
-            );
+            res.redirect("/admin?done=theory-uploaded#lib-theory");
 
         } catch (error) {
 
@@ -422,7 +398,7 @@ router.post("/delete-pdf/:id",
             );
 
 
-            res.redirect("/admin");
+            res.redirect("/admin?done=theory-deleted#lib-theory");
 
         } catch (error) {
 
@@ -518,7 +494,7 @@ router.post(
             );
 
 
-            res.redirect("/admin");
+            res.redirect("/admin?done=theory-updated#lib-theory");
 
         } catch (error) {
 
@@ -572,21 +548,18 @@ router.post("/delete-quiz", async (req, res) => {
 
         const subject = String(req.body.subject || "");
         const quiz = String(req.body.quiz || "");
+        const type = req.body.type === "fill" ? "fill" : "objective";
 
         if (!subject || !quiz) {
             return res.status(400).send("Missing quiz information.");
         }
 
         // only this specific quiz
-        const result = await Question.deleteMany({
-            type: "objective",
-            subject: subject,
-            quiz: quiz
-        });
+        const result = await Question.deleteMany({ type, subject, quiz });
 
-        console.log(`Deleted quiz "${quiz}" - ${result.deletedCount} questions`);
+        console.log(`Deleted quiz "${quiz}" (${type}) - ${result.deletedCount} questions`);
 
-        res.redirect("/admin");
+        res.redirect("/admin?done=quiz-deleted#lib-quizzes");
 
     } catch (error) {
 
@@ -597,6 +570,7 @@ router.post("/delete-quiz", async (req, res) => {
     }
 
 });
+
 
 
 // =====================================================

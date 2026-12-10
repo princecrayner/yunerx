@@ -226,7 +226,10 @@ router.post(
             const hasFill =
                 rows.some((row) => rowType(row) === 'fill');
 
-            const requiredHeaders = ['subject', 'question'];
+            // the Subject box on the admin page fills in rows that have no subject column
+            const formSubject = String(req.body.subject || '').trim();
+
+            const requiredHeaders = formSubject ? ['question'] : ['subject', 'question'];
 
             if (hasObjective) {
                 requiredHeaders.push(
@@ -286,8 +289,8 @@ router.post(
 
                 const type = rowType(row);
 
-                const subject =
-                    String(row.subject || '').trim();
+               const subject =
+                    String(row.subject || formSubject).trim();
 
                 const question =
                     String(row.question || '').trim();

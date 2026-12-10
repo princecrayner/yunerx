@@ -1,1149 +1,824 @@
+<%
+    const quizList = quizzes || [];
+    const objectiveList = objectivePDFs || [];
+    const theoryList = pdfs || [];
+    const studyList = docs || [];
+
+    const totalQuestions = quizList.reduce(function (sum, quiz) { return sum + (quiz.questionCount || 0); }, 0);
+
+    const reportCount = (typeof openReports !== "undefined") ? openReports : 0;
+
+    function day(date) {
+        return date ? new Date(date).toLocaleDateString() : "";
+    }
+%>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <meta charset="UTF-8">
+<title>Admin Dashboard</title>
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+<style>
 
-    <title>Admin Dashboard</title>
+* { box-sizing: border-box; }
 
-    <link
-        rel="stylesheet"
-        href="/style.css"
-    >
+[hidden] { display: none !important; }
 
-    <style>
- 
- * {
-    box-sizing: border-box;
-}
-        
-body {
-    margin: 0;
-    padding: 0;
-}      
-   
+body { margin: 0; background: #f4f5f7; color: #1a1a1a; font-family: Arial, Helvetica, sans-serif; }
 
-* {
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
+.wrap { max-width: 900px; margin: 0 auto; padding: 16px 14px 70px; }
 
-    -webkit-touch-callout: none;
-    -webkit-tap-highlight-color: transparent;
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.top h1 { margin: 0; font-size: 24px; }
+.link { color: #2563eb; text-decoration: none; font-weight: 700; font-size: 14px; }
 
-    outline: none;
-}
+.banner { background: #e8f7ee; color: #166534; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; font-weight: 700; font-size: 14px; }
 
+/* numbers at the top (they also open their section) */
 
-input, textarea {
-    -webkit-user-select: auto;
-    -moz-user-select: auto;
-    -ms-user-select: auto;
-    user-select: auto;
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+
+.stat { display: block; background: #fff; border-radius: 12px; padding: 12px; text-decoration: none; color: inherit; box-shadow: 0 1px 6px rgba(0,0,0,.08); }
+.stat b { display: block; font-size: 24px; color: #2563eb; }
+.stat span { font-size: 13px; font-weight: 700; }
+.stat small { display: block; margin-top: 2px; color: #777; font-size: 12px; }
+.stat.warn { background: #fff3cd; }
+.stat.warn b { color: #b45309; }
+
+/* search + open/close all */
+
+.toolbar { position: sticky; top: 0; z-index: 10; display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 0 10px; background: #f4f5f7; }
+
+.toolbar input {
+    flex: 1 1 220px; min-width: 0; padding: 12px 14px;
+    border: 1px solid #d5d8de; border-radius: 10px; font-size: 15px; font-family: inherit; background: #fff;
 }
 
+.toolbar input:focus { outline: none; border-color: #2563eb; }
 
-        .admin-main {
+.small-btn { border: 1px solid #d5d8de; background: #fff; color: #333; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
 
-            min-height: 100dvh;
+.no-results { background: #fff; border-radius: 12px; padding: 22px; text-align: center; color: #777; margin-bottom: 12px; }
 
-            padding: 90px 20px 90px;
-            
-            background: #f4f4f4;
+/* the four sections */
 
-        }
-        
-        .admin-section {
+details.sec { background: #fff; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 1px 6px rgba(0,0,0,.08); }
 
-             width: 100%;
+details.sec > summary, details.lib > summary, details.help > summary {
+    display: flex; align-items: center; cursor: pointer; list-style: none;
+}
 
-             max-width: 650px;
-  
-             margin: auto;
+details > summary::-webkit-details-marker { display: none; }
 
-             background: white;
+details.sec > summary { padding: 16px; font-size: 17px; font-weight: 700; }
 
-             padding: 30px;
+details > summary::after { content: "›"; margin-left: auto; font-size: 22px; color: #999; transition: transform .15s; }
+details[open] > summary::after { transform: rotate(90deg); }
 
-             border-radius: 10px;
+.count { background: #eef2ff; color: #3557c7; border-radius: 12px; padding: 2px 10px; margin-left: 10px; font-size: 13px; font-weight: 700; }
 
-             box-shadow:
-                 0 2px 10px rgba(0,0,0,0.10);
+.sec-body { padding: 0 16px 16px; }
+.sec-body h3 { margin: 4px 0 12px; font-size: 15px; color: #555; }
+.sec-body > p { margin: 0 0 12px; color: #666; font-size: 14px; line-height: 1.5; }
 
-         }
-         
-         label {
+/* upload forms */
 
-            display: block;
-  
-            margin-bottom: 7px;
+.form label { display: block; margin-bottom: 12px; font-weight: 700; font-size: 14px; }
+.form label small { font-weight: 400; color: #777; }
 
-            font-weight: bold;
+.form input {
+    display: block; width: 100%; margin-top: 6px; padding: 11px;
+    border: 1px solid #ccc; border-radius: 8px; font-size: 15px; font-family: inherit; background: #fff;
+}
 
-      }
+.form input:focus { outline: none; border-color: #2563eb; }
 
+.primary { border: none; background: #2563eb; color: #fff; border-radius: 8px; padding: 12px 18px; font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer; }
 
-        input,
-        textarea,
-        select {
+details.help { margin: 14px 0; background: #f7f8fa; border-radius: 10px; padding: 10px 12px; font-size: 13px; color: #444; }
+details.help > summary { font-weight: 700; }
+details.help p { margin: 10px 0 4px; line-height: 1.5; }
+details.help code { display: block; background: #fff; border: 1px solid #e3e5ea; border-radius: 6px; padding: 8px; margin: 6px 0; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
 
-           width: 100%;
+/* the libraries */
 
-           padding: 12px;
+details.lib { margin-top: 18px; border-top: 1px solid #eee; padding-top: 12px; }
+details.lib > summary { font-size: 15px; font-weight: 700; padding: 4px 0; }
 
-           border: 1px solid #ccc;
+.list { list-style: none; margin: 8px 0 0; padding: 0; }
 
-           border-radius: 6px;
+.item { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid #f0f0f0; }
 
-           font-size: 15px;
+.item-main { min-width: 0; flex: 1 1 200px; }
+.item-main b { display: block; font-size: 15px; word-break: break-word; }
+.item-main small { color: #777; font-size: 12px; }
 
-           font-family: Arial, sans-serif;
+.tag { display: inline-block; background: #fef3c7; color: #92400e; border-radius: 8px; padding: 1px 7px; font-size: 11px; font-weight: 700; margin-left: 6px; vertical-align: 1px; }
 
-      }    
-        
+.item-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.inline-form { display: inline; margin: 0; }
 
-        .pdf-card {
+.act { display: inline-block; border: 1px solid #d5d8de; background: #fff; color: #333; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 700; font-family: inherit; text-decoration: none; cursor: pointer; }
+.act.danger { color: #c0392b; }
 
-            background: #fff;
+.empty { margin: 14px 0 4px; text-align: center; color: #888; font-size: 14px; }
 
-            border-radius: 10px;
-            
-            border: 1px solid #ddd;
+.more { display: block; width: 100%; margin-top: 10px; border: 1px dashed #bbb; background: #fafafa; color: #555; border-radius: 8px; padding: 10px; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; }
 
-            padding: 15px;
-
-            margin: 15px 0;
-
-            box-shadow:
-                0 2px 8px rgba(0,0,0,.1);
-
-        }
-
-        .pdf-card h3 {
-
-            margin-bottom: 10px;
-
-        }
-
-        .pdf-card p {
-
-            margin: 5px 0;
-
-        }
-        
-
-        .admin-search {
-
-            width: 100%;
-
-            padding: 12px;
-
-            margin: 10px 0 20px;
-
-            box-sizing: border-box;
-
-            border: 1px solid #ddd;
-
-            border-radius: 8px;
-
-            font-size: 15px;
-
-        }
-
-        .admin-search:focus {
-
-            outline: none;
-
-            border-color: #2563eb;
-
-        }
-
-        .admin-section-title {
-
-            margin-bottom: 8px;
-
-        }
-
-        .library-empty {
-
-            color: #777;
-
-            text-align: center;
-
-            padding: 20px;
-
-        }
-
-        .section-divider {
-
-            margin: 30px 0;
-
-        }
-        
-        
-        .inline-form { display: inline; }
-
-        .mini-btn {
-            display: inline-block;
-            border: 1px solid #ddd;
-            background: #fff;
-            color: #c0392b;
-            padding: 8px 12px;
-            border-radius: 8px;
-            font-size: 14px;
-            cursor: pointer;
-            font-family: inherit;
-        }
-                
-
-    </style>
+</style>
 
 </head>
 
-
 <body>
 
+<div class="wrap">
 
-<!-- =====================================================
-     ADMIN HEADER
-===================================================== -->
+    <header class="top">
+        <h1>Admin dashboard</h1>
+        <a href="/" class="link">View site →</a>
+    </header>
 
-<div class="admin-main">
+    <div class="banner" id="banner" hidden></div>
 
+    <!-- the numbers: tap one to open its section -->
+    <nav class="stats">
 
-<div class="admin-section">
+        <a class="stat" href="#sec-quizzes">
+            <b data-stat="quizzes"><%= quizList.length %></b>
+            <span>Quizzes</span>
+            <small><%= totalQuestions %> questions</small>
+        </a>
 
-    <h1>
-         Admin Dashboard
-    </h1>
+        <a class="stat" href="#sec-objective">
+            <b data-stat="objective"><%= objectiveList.length %></b>
+            <span>Objective PDFs</span>
+        </a>
 
-    <a href="/admin/reports" style="display:flex; justify-content:space-between; align-items:center; gap:10px; background:#fff3cd; color:#664d03; padding:14px 16px; border-radius:10px; text-decoration:none; font-weight:bold; margin:10px 0 24px;">
-        <span>🚩 Reported listings</span>
-        <span><%= openReports %> open</span>
-    </a>
+        <a class="stat" href="#sec-theory">
+            <b data-stat="theory"><%= theoryList.length %></b>
+            <span>Theory PDFs</span>
+        </a>
 
+        <a class="stat" href="#sec-study">
+            <b data-stat="study"><%= studyList.length %></b>
+            <span>Study materials</span>
+        </a>
 
+        <a class="stat <%= reportCount ? 'warn' : '' %>" href="/admin/reports">
+            <b><%= reportCount %></b>
+            <span>🚩 Open reports</span>
+            <small>and suspended accounts</small>
+        </a>
 
-<!-- =====================================================
-     1. OBJECTIVE QUIZ CSV
-===================================================== -->
+    </nav>
 
-<div class="container">
+    <div class="toolbar">
 
-    <h2 class="admin-section-title">
-         Upload Objective Quiz
-    </h2>
+        <input type="search" id="adminSearch" placeholder="🔎 Search every quiz and PDF…" autocomplete="off">
 
-    <p>
-        Select where this quiz belongs, then upload the CSV questions.
-    </p>
-
-
-<form
-    action="/admin/upload-csv"
-    method="POST"
-    enctype="multipart/form-data"
->
-
-
-
-        <!-- SUBJECT -->
-
-        <label>
-            <strong>Subject</strong>
-        </label>
-
-        <br>
-
-        <input
-            type="text"
-            name="subject"
-            placeholder="e.g. Elementary Algebra"
-            required
-        >
-
-        <br><br>
-
-
-        <!-- QUIZ -->
-
-        <label>
-            <strong>Quiz</strong>
-        </label>
-
-        <br>
-
-        <input
-            type="text"
-            name="quiz"
-            placeholder="e.g. Quiz 1"
-            required
-        >
-
-        <br><br>
-
-
-        <!-- CSV FILE -->
-
-        <label>
-            <strong>CSV Questions File</strong>
-        </label>
-
-        <br>
-
-        <input
-    type="file"
-    name="csvFile"
-    accept=".csv,text/csv"
-    required
->
-
-        <br><br>
-
-
-        <button
-            class="btn"
-            type="submit"
-        >
-            Upload Quiz
-        </button>
-
-    </form>
-
-
-    <br>
-
-
-    <p>
-        <strong>CSV format:</strong>
-    </p>
-
-    <p>
-        question, A, B, C, D, answer
-    </p>
-
-</div>
-
-
-
-<hr class="section-divider">
-
-<div class="container">
-
-    <h2 class="admin-section-title">
-        📚 Objective Quiz Library
-    </h2>
-
-    <p>
-        Manage uploaded quizzes. Deleting a quiz removes all
-        questions belonging to that quiz.
-    </p>
-
-    <% if (!quizzes || quizzes.length === 0) { %>
-
-        <p class="library-empty">
-            No objective quizzes uploaded yet.
-        </p>
-
-    <% } else { %>
-
-        <% quizzes.forEach(quiz => { %>
-
-            <div class="pdf-card">
-
-                <h3>
-                    📝 <%= quiz.quiz %>
-                </h3>
-
-
-                <p>
-                    <strong>Subject:</strong>
-                    <%= quiz.subject %>
-                </p>
-
-                <p>
-                    <strong>Questions:</strong>
-                    <%= quiz.questionCount %>
-                </p>
-
-                <br>
-
-                <form method="POST" action="/admin/delete-quiz" class="inline-form"
-                      onsubmit="return confirm('Delete this whole quiz and all its questions?');">
-                    <input type="hidden" name="subject" value="<%= quiz.subject %>">
-                    <input type="hidden" name="quiz" value="<%= quiz.quiz %>">
-                    <button type="submit" class="mini-btn">🗑 Delete</button>
-                </form>
-
-            </div>
-
-        <% }) %>
-
-    <% } %>
-
-</div>
-
-<hr class="section-divider">
-
-
-
-<!-- =====================================================
-     2. OBJECTIVE PAST QUESTIONS
-===================================================== -->
-
-<div class="container">
-
-    <h2 class="admin-section-title">
-        📝 Objective Past Questions
-    </h2>
-
-    <p>
-        Upload objective past question papers.
-    </p>
-
-
-    <!-- UPLOAD OBJECTIVE PDF -->
-
-    <form
-        action="/admin/upload-objective-pdf"
-        method="POST"
-        enctype="multipart/form-data"
-    >
-
-
-        <input
-            type="text"
-            name="subject"
-            placeholder="Subject"
-            required
-        >
-
-        <br><br>
-
-
-        <input
-            type="text"
-            name="semester"
-            placeholder="Semester"
-            required
-        >
-
-        <br><br>
-
-
-        <input
-            type="file"
-            name="pdf"
-            accept=".pdf"
-            required
-        >
-
-        <br><br>
-
-
-        <button
-            class="btn"
-            type="submit"
-        >
-
-            Upload Objective PDF
-
-        </button>
-
-    </form>
-
-</div>
-
-
-
-<!-- OBJECTIVE LIBRARY -->
-
-<div class="container">
-
-    <h2>
-        📚 Objective Past Questions Library
-    </h2>
-
-
-    <input
-        type="text"
-        id="objectiveSearch"
-        class="admin-search"
-        placeholder="🔎 Search title, subject or semester..."
-    >
-
-
-    <% if (!objectivePDFs || objectivePDFs.length === 0) { %>
-
-        <p class="library-empty">
-            No objective past questions uploaded yet.
-        </p>
-
-    <% } else { %>
-
-
-        <div id="objectivePDFList">
-
-            <% objectivePDFs.forEach(pdf => { %>
-
-                <div
-                    class="pdf-card objective-pdf-card"
-                    data-search="<%= (
-                        pdf.title + ' ' +
-                        pdf.subject + ' ' +
-                        pdf.semester
-                    ).toLowerCase() %>"
-                >
-
-
-                    <h3>
-                       📄 <%= pdf.subject %>
-                    </h3>
-
-
-                    <p>
-                        <strong>Uploaded:</strong>
-
-                        <%= new Date(
-                            pdf.uploadedAt
-                        ).toLocaleDateString() %>
-
-                    </p>
-
-
-
-                    <br>
-
-                  
-                    
-                    <a
-                        href="<%= pdf.pdfUrl %>"
-                        target="_blank"
-                    >
-                        View
-                    </a> 
-
-
-                    <a
-                        href="/admin/edit-objective-pdf/<%= pdf._id %>"
-                    >
-                        ✏ Edit
-                    </a> 
-
-
-              <form method="POST" action="/admin/delete-objective-pdf/<%= pdf._id %>" class="inline-form"
-                          onsubmit="return confirm('Delete this objective past question?');">
-                        <button type="submit" class="mini-btn">🗑 Delete</button>
-              </form>
-                    
- 
-
-                </div>
-
-            <% }) %>
-
-        </div>
-
-
-    <% } %>
-
-</div>
-
-
-
-<hr class="section-divider">
-
-
-
-<!-- =====================================================
-     3. PAST THEORY QUESTIONS
-===================================================== -->
-
-<div class="container">
-
-    <h2 class="admin-section-title">
-        📖 Past Theory Questions
-    </h2>
-
-    <p>
-        Upload theory past question papers.
-    </p>
-
-<form
-    action="/admin/upload-pdf"
-    method="POST"
-    enctype="multipart/form-data"
->
-
-
-    <input
-        type="text"
-        name="level"
-        placeholder="Level"
-        required
-    >
-    
-    <br><br>
-
-    <input
-        type="text"
-        name="semester"
-        placeholder="Semester"
-        required
-    >
-    
-    <br><br>
-
-    <input
-        type="text"
-        name="subject"
-        placeholder="Subject"
-        required
-    >
-    
-    <br><br>
-
-    <input
-        type="file"
-        name="pdf"
-        accept=".pdf,application/pdf"
-        required
-    >
-    
-    <br><br>
-
-    <button type="submit">
-        Upload Theory PDF
-    </button>
-
-</form>
-    
-</div>
-
-
-
-<hr class="section-divider">
-
-<!-- =====================================================
-     PAST THEORY QUESTIONS LIBRARY
-===================================================== -->
-
-<div class="container">
-
-    <h2>
-        📚 Past Theory Questions Library
-    </h2>
-
-    <input
-        type="text"
-        id="theorySearch"
-        class="admin-search"
-        placeholder="🔎 Search title, subject, level, semester or category..."
-    >
-
-
-    <% if (!pdfs || pdfs.length === 0) { %>
-
-        <p class="library-empty">
-            No theory past questions uploaded yet.
-        </p>
-
-    <% } else { %>
-
-
-        <div id="theoryPDFList">
-
-            <% pdfs.forEach(pdf => { %>
-
-                <div
-                    class="pdf-card theory-pdf-card"
-                    data-search="<%= (
-                        (pdf.title || '') + ' ' +
-                        (pdf.subject || '') + ' ' +
-                        (pdf.level || '') + ' ' +
-                        (pdf.semester || '') + ' ' +
-                        (pdf.category || '')
-                    ).toLowerCase() %>"
-                >
-
-
-                    <h3>
-                        📄 <%= pdf.subject %>
-                    </h3>
-
-
-                    <p>
-                        <strong>Level:</strong>
-                        <%= pdf.level %>
-                    </p>
-
-
-                    <p>
-                        <strong>Uploaded:</strong>
-
-                        <%= new Date(
-                            pdf.uploadedAt
-                        ).toLocaleDateString() %>
-
-                    </p>
-
-
-                    <br>
-
-
-                    <a
-                        href="<%= pdf.pdfUrl %>"
-                        target="_blank"
-                    >
-                              View
-                    </a>
-
-
-                    <a
-                        href="/admin/edit-pdf/<%= pdf._id %>"
-                    >
-                        ✏ Edit
-                    </a>
-
-
-                    <form method="POST" action="/admin/delete-pdf/<%= pdf._id %>" class="inline-form"
-                          onsubmit="return confirm('Delete this theory past question?');">
-                        <button type="submit" class="mini-btn">🗑 Delete</button>
-                    </form>
-
-                </div>
-
-            <% }) %>
-
-        </div>
-
-
-    <% } %>
-
-</div>
-
-
-
-<!-- =====================================================
-     4. STUDY MATERIALS
-===================================================== -->
-
-<div class="container">
-
-    <h2 class="admin-section-title">
-        📚 Study Materials
-    </h2>
-
-    <p>
-        Upload study materials that will appear
-        in the Study Materials section.
-    </p>
-
-
-    <form
-    id="uploadForm"
-    action="/docs/upload"
-    method="POST"
-    enctype="multipart/form-data"
->
-
-        <label for="pdfName">
-            PDF Name
-        </label>    
-
-        <input
-            type="text"
-            id="pdfName"
-            name="name"
-            placeholder="Study Material Name"
-            required
-        >
-
-        <br><br>
-
-<!-- PDF file --->
-        <label for="pdfFile">
-            select PDF
-        </label>    
-
-        <input
-            type="file"
-            id="pdfFile"
-            name="pdf"
-            accept=".pdf,application/pdf"
-            required
-        >
-
-        <br><br>
-
-
-        <button
-            class="btn"
-            type="submit"
-        >
-
-            Upload Study Material
-
-        </button>
-
-    </form>
-
-</div>
-
-
-
-<hr class="section-divider">
-
-
-
-<!-- =====================================================
-     STUDY MATERIALS LIBRARY
-===================================================== -->
-
-<div class="container">
-
-    <h2>
-        📂 Study Materials Library
-    </h2>
-
-
-    <input
-        type="text"
-        id="studySearch"
-        class="admin-search"
-        placeholder="🔎 Search study materials..."
-    >
-
-
-    <% if (!docs || docs.length === 0) { %>
-
-        <p class="library-empty">
-            No study materials uploaded yet.
-        </p>
-
-    <% } else { %>
-
-
-        <div id="studyMaterialsList">
-
-            <% docs.forEach(doc => { %>
-
-                <div
-                    class="pdf-card study-material-card"
-                    data-search="<%= (
-                        doc.name
-                    ).toLowerCase() %>"
-                >
-
-                    <h3>
-                        📄 <%= doc.name %>
-                    </h3>
-
-
-                    <p>
-
-                        <strong>Uploaded:</strong>
-
-                        <%= new Date(
-                            doc.uploadedAt
-                        ).toLocaleDateString() %>
-
-                    </p>
-
-
-                    <br>
-
-
-                    <a
-                        href="<%= doc.pdfUrl %>"
-                        target="_blank"
-                    >
-                        Preview
-                    </a>
-
-
-                    <a
-                        href="/docs/edit/<%= doc._id %>"
-                    >
-                        ✏ Edit
-                    </a>
-
-
-                    <button
-                        class="btn delete-study"
-                        data-id="<%= doc._id %>"
-                        type="button"
-                    >
-                        🗑 Delete
-                    </button>
-
-                </div>
-
-            <% }) %>
-
-        </div>
-
-
-    <% } %>
+        <button type="button" class="small-btn" id="openAll">Open all</button>
+        <button type="button" class="small-btn" id="closeAll">Close all</button>
 
     </div>
 
-  </div>
+    <p class="no-results" id="noResults" hidden>Nothing matches that search.</p>
+
+
+    <!-- =====================================================
+         1. QUIZZES
+    ===================================================== -->
+
+    <details class="sec" id="sec-quizzes">
+
+        <summary>📝 Quizzes <span class="count" data-count="quizzes"><%= quizList.length %></span></summary>
+
+        <div class="sec-body">
+
+            <h3>Upload a quiz</h3>
+
+            <form class="form" action="/admin/upload-csv" method="POST" enctype="multipart/form-data">
+
+                <label>Quiz name
+                    <input type="text" name="quiz" placeholder="e.g. Quiz 1" required>
+                </label>
+
+                <label>Subject <small>(used for rows that have no subject column)</small>
+                    <input type="text" name="subject" placeholder="e.g. Elementary Algebra">
+                </label>
+
+                <label>CSV file
+                    <input type="file" name="csvFile" accept=".csv,text/csv" required>
+                </label>
+
+                <button type="submit" class="primary">Upload quiz</button>
+
+            </form>
+
+            <details class="help">
+
+                <summary>CSV format</summary>
+
+                <p><b>Objective questions</b></p>
+                <code>subject,question,optionA,optionB,optionC,optionD,answer,explanation</code>
+
+                <p><b>Fill-in questions</b> (separate several accepted answers with <b>|</b>)</p>
+                <code>type,subject,question,acceptedAnswers,explanation
+fill,Mathematics,7 + 8 = ______,15|fifteen,</code>
+
+                <p>To put both kinds in one file, use all the columns and leave the cells that do not apply empty.
+                The <b>type</b> column is optional and means "objective" when it is empty.</p>
+
+            </details>
+
+            <details class="lib" id="lib-quizzes" data-lib="quizzes">
+
+                <summary>📚 Quiz library <span class="count" data-count="quizzes"><%= quizList.length %></span></summary>
+
+                <ul class="list">
+
+                    <% quizList.forEach(function (quiz) { %>
+
+                        <li class="item" data-search="<%= ((quiz.quiz || '') + ' ' + (quiz.subject || '') + ' ' + (quiz.type === 'fill' ? 'fill-in' : 'objective')).toLowerCase() %>">
+
+                            <div class="item-main">
+                                <b>
+                                    <%= quiz.quiz %>
+                                    <% if (quiz.type === "fill") { %><span class="tag">Fill-in</span><% } %>
+                                </b>
+                                <small><%= quiz.subject %> · <%= quiz.questionCount %> questions</small>
+                            </div>
+
+                            <div class="item-actions">
+                                <form method="POST" action="/admin/delete-quiz" class="inline-form"
+                                      onsubmit="return confirm('Delete this whole quiz and all its questions?');">
+                                    <input type="hidden" name="subject" value="<%= quiz.subject %>">
+                                    <input type="hidden" name="quiz" value="<%= quiz.quiz %>">
+                                    <input type="hidden" name="type" value="<%= quiz.type || 'objective' %>">
+                                    <button type="submit" class="act danger">🗑 Delete</button>
+                                </form>
+                            </div>
+
+                        </li>
+
+                    <% }) %>
+
+                </ul>
+
+                <p class="empty" hidden></p>
+                <button type="button" class="more" hidden></button>
+
+            </details>
+
+        </div>
+
+    </details>
+
+
+    <!-- =====================================================
+         2. OBJECTIVE PAST QUESTIONS
+    ===================================================== -->
+
+    <details class="sec" id="sec-objective">
+
+        <summary>🎯 Objective past questions <span class="count" data-count="objective"><%= objectiveList.length %></span></summary>
+
+        <div class="sec-body">
+
+            <h3>Upload a PDF</h3>
+
+            <form class="form" action="/admin/upload-objective-pdf" method="POST" enctype="multipart/form-data">
+
+                <label>Subject
+                    <input type="text" name="subject" placeholder="Subject" required>
+                </label>
+
+                <label>Semester
+                    <input type="text" name="semester" placeholder="Semester" required>
+                </label>
+
+                <label>PDF file
+                    <input type="file" name="pdf" accept=".pdf,application/pdf" required>
+                </label>
+
+                <button type="submit" class="primary">Upload objective PDF</button>
+
+            </form>
+
+            <details class="lib" id="lib-objective" data-lib="objective">
+
+                <summary>📚 Library <span class="count" data-count="objective"><%= objectiveList.length %></span></summary>
+
+                <ul class="list">
+
+                    <% objectiveList.forEach(function (pdf) { %>
+
+                        <li class="item" data-search="<%= ((pdf.title || '') + ' ' + (pdf.subject || '') + ' ' + (pdf.semester || '')).toLowerCase() %>">
+
+                            <div class="item-main">
+                                <b><%= pdf.subject %></b>
+                                <small><%= pdf.semester ? pdf.semester + " · " : "" %>Uploaded <%= day(pdf.uploadedAt) %></small>
+                            </div>
+
+                            <div class="item-actions">
+
+                                <a class="act" href="<%= pdf.pdfUrl %>" target="_blank" rel="noopener">View</a>
+
+                                <a class="act" href="/admin/edit-objective-pdf/<%= pdf._id %>">✏ Edit</a>
+
+                                <form method="POST" action="/admin/delete-objective-pdf/<%= pdf._id %>" class="inline-form"
+                                      onsubmit="return confirm('Delete this objective past question?');">
+                                    <button type="submit" class="act danger">🗑 Delete</button>
+                                </form>
+
+                            </div>
+
+                        </li>
+
+                    <% }) %>
+
+                </ul>
+
+                <p class="empty" hidden></p>
+                <button type="button" class="more" hidden></button>
+
+            </details>
+
+        </div>
+
+    </details>
+
+
+    <!-- =====================================================
+         3. THEORY PAST QUESTIONS
+    ===================================================== -->
+
+    <details class="sec" id="sec-theory">
+
+        <summary>📖 Theory past questions <span class="count" data-count="theory"><%= theoryList.length %></span></summary>
+
+        <div class="sec-body">
+
+            <h3>Upload a PDF</h3>
+
+            <form class="form" action="/admin/upload-pdf" method="POST" enctype="multipart/form-data">
+
+                <label>Level
+                    <input type="text" name="level" placeholder="Level" required>
+                </label>
+
+                <label>Semester
+                    <input type="text" name="semester" placeholder="Semester" required>
+                </label>
+
+                <label>Subject
+                    <input type="text" name="subject" placeholder="Subject" required>
+                </label>
+
+                <label>PDF file
+                    <input type="file" name="pdf" accept=".pdf,application/pdf" required>
+                </label>
+
+                <button type="submit" class="primary">Upload theory PDF</button>
+
+            </form>
+
+            <details class="lib" id="lib-theory" data-lib="theory">
+
+                <summary>📚 Library <span class="count" data-count="theory"><%= theoryList.length %></span></summary>
+
+                <ul class="list">
+
+                    <% theoryList.forEach(function (pdf) { %>
+
+                        <li class="item" data-search="<%= ((pdf.title || '') + ' ' + (pdf.subject || '') + ' ' + (pdf.level || '') + ' ' + (pdf.semester || '') + ' ' + (pdf.category || '')).toLowerCase() %>">
+
+                            <div class="item-main">
+                                <b><%= pdf.subject %></b>
+                                <small>Level <%= pdf.level %><%= pdf.semester ? " · " + pdf.semester : "" %> · Uploaded <%= day(pdf.uploadedAt) %></small>
+                            </div>
+
+                            <div class="item-actions">
+
+                                <a class="act" href="<%= pdf.pdfUrl %>" target="_blank" rel="noopener">View</a>
+
+                                <a class="act" href="/admin/edit-pdf/<%= pdf._id %>">✏ Edit</a>
+
+                                <form method="POST" action="/admin/delete-pdf/<%= pdf._id %>" class="inline-form"
+                                      onsubmit="return confirm('Delete this theory past question?');">
+                                    <button type="submit" class="act danger">🗑 Delete</button>
+                                </form>
+
+                            </div>
+
+                        </li>
+
+                    <% }) %>
+
+                </ul>
+
+                <p class="empty" hidden></p>
+                <button type="button" class="more" hidden></button>
+
+            </details>
+
+        </div>
+
+    </details>
+
+
+    <!-- =====================================================
+         4. STUDY MATERIALS
+    ===================================================== -->
+
+    <details class="sec" id="sec-study">
+
+        <summary>📚 Study materials <span class="count" data-count="study"><%= studyList.length %></span></summary>
+
+        <div class="sec-body">
+
+            <h3>Upload a PDF</h3>
+
+            <form class="form" id="uploadForm" action="/docs/upload" method="POST" enctype="multipart/form-data">
+
+                <label>Name
+                    <input type="text" id="pdfName" name="name" placeholder="Study material name" required>
+                </label>
+
+                <label>PDF file
+                    <input type="file" id="pdfFile" name="pdf" accept=".pdf,application/pdf" required>
+                </label>
+
+                <button type="submit" class="primary">Upload study material</button>
+
+            </form>
+
+            <details class="lib" id="lib-study" data-lib="study">
+
+                <summary>📂 Library <span class="count" data-count="study"><%= studyList.length %></span></summary>
+
+                <ul class="list">
+
+                    <% studyList.forEach(function (doc) { %>
+
+                        <li class="item" data-search="<%= (doc.name || '').toLowerCase() %>">
+
+                            <div class="item-main">
+                                <b><%= doc.name %></b>
+                                <small>Uploaded <%= day(doc.uploadedAt) %></small>
+                            </div>
+
+                            <div class="item-actions">
+
+                                <a class="act" href="<%= doc.pdfUrl %>" target="_blank" rel="noopener">Preview</a>
+
+                                <a class="act" href="/docs/edit/<%= doc._id %>">✏ Edit</a>
+
+                                <button type="button" class="act danger delete-study" data-id="<%= doc._id %>">🗑 Delete</button>
+
+                            </div>
+
+                        </li>
+
+                    <% }) %>
+
+                </ul>
+
+                <p class="empty" hidden></p>
+                <button type="button" class="more" hidden></button>
+
+            </details>
+
+        </div>
+
+    </details>
 
 </div>
 
 
-<!-- =====================================================
-     SEARCH JAVASCRIPT
-===================================================== -->
-
 <script>
 
-    // ============================
-    // OBJECTIVE SEARCH
-    // ============================
+(function () {
 
-    const objectiveSearch =
-        document.getElementById(
-            "objectiveSearch"
-        );
+    const PAGE = 20;        // rows shown at first, and added by each "Show more"
 
+    const $ = (id) => document.getElementById(id);
 
-    if (objectiveSearch) {
+    const searchInput = $("adminSearch");
+    const banner = $("banner");
+    const noResults = $("noResults");
 
-        const objectiveCards =
-            document.querySelectorAll(
-                ".objective-pdf-card"
-            );
+    const sections = Array.from(document.querySelectorAll("details.sec"));
+    const libs = Array.from(document.querySelectorAll("details.lib"));
 
+    // how many rows each library is showing
+    const showing = new Map();
 
-        objectiveSearch.addEventListener(
-            "input",
-            function () {
+    libs.forEach((lib) => showing.set(lib, PAGE));
 
-                const search =
-                    this.value
-                        .toLowerCase()
-                        .trim();
+    let query = "";
+    let saved = null;       // what was open before a search began
 
 
-                objectiveCards.forEach(
-                    card => {
+    function items(lib) {
+        return Array.from(lib.querySelectorAll(".item"));
+    }
 
-                        const text =
-                            card.dataset.search;
+    // shows the right rows of one library, and returns how many match
+    function renderLib(lib) {
 
+        const all = items(lib);
 
-                        card.style.display =
-                            text.includes(search)
-                                ? ""
-                                : "none";
+        const matches = query ? all.filter((item) => item.dataset.search.includes(query)) : all;
 
-                    }
-                );
+        const shown = new Set(matches.slice(0, showing.get(lib)));
 
-            }
-        );
+        all.forEach((item) => { item.hidden = !shown.has(item); });
+
+        const left = matches.length - shown.size;
+        const more = lib.querySelector(".more");
+        const empty = lib.querySelector(".empty");
+
+        more.hidden = left <= 0;
+        more.textContent = "Show " + Math.min(PAGE, Math.max(left, 0)) + " more (" + Math.max(left, 0) + " left)";
+
+        empty.hidden = matches.length > 0;
+        empty.textContent = all.length ? "No matches." : "Nothing uploaded yet.";
+
+        return matches.length;
+
+    }
+
+    function renderAll() {
+
+        const counts = new Map();
+
+        let total = 0;
+
+        libs.forEach((lib) => {
+
+            const matched = renderLib(lib);
+
+            counts.set(lib, matched);
+            total += matched;
+
+            const key = lib.dataset.lib;
+            const all = items(lib).length;
+
+            document.querySelectorAll('[data-count="' + key + '"]').forEach((el) => {
+                el.textContent = query ? matched + " of " + all : String(all);
+            });
+
+            document.querySelectorAll('[data-stat="' + key + '"]').forEach((el) => {
+                el.textContent = all;
+            });
+
+        });
+
+        noResults.hidden = !query || total > 0;
+
+        return counts;
 
     }
 
 
+    // ---------- search ----------
 
-    // ============================
-    // STUDY MATERIAL SEARCH
-    // ============================
+    function runSearch() {
 
-    const studySearch =
-        document.getElementById(
-            "studySearch"
-        );
+        const next = searchInput.value.trim().toLowerCase();
 
+        // remember what was open, so clearing the search puts everything back
+        if (next && !saved) {
 
-    if (studySearch) {
+            saved = new Map();
 
-        const studyCards =
-            document.querySelectorAll(
-                ".study-material-card"
-            );
-
-
-        studySearch.addEventListener(
-            "input",
-            function () {
-
-                const search =
-                    this.value
-                        .toLowerCase()
-                        .trim();
-
-
-                studyCards.forEach(
-                    card => {
-
-                        const text =
-                            card.dataset.search;
-
-
-                        card.style.display =
-                            text.includes(search)
-                                ? ""
-                                : "none";
-
-                    }
-                );
-
-            }
-        );
-
-    }
-
-
-    // ============================
-// THEORY PAST QUESTIONS SEARCH
-// ============================
-
-const theorySearch =
-    document.getElementById(
-        "theorySearch"
-    );
-
-
-if (theorySearch) {
-
-    const theoryCards =
-        document.querySelectorAll(
-            ".theory-pdf-card"
-        );
-
-
-    theorySearch.addEventListener(
-        "input",
-        function () {
-
-            const search =
-                this.value
-                    .toLowerCase()
-                    .trim();
-
-
-            theoryCards.forEach(
-                card => {
-
-                    const text =
-                        card.dataset.search;
-
-
-                    card.style.display =
-                        text.includes(search)
-                            ? ""
-                            : "none";
-
-                }
-            );
+            sections.concat(libs).forEach((details) => saved.set(details, details.open));
 
         }
-    );
 
-}
+        query = next;
 
+        libs.forEach((lib) => showing.set(lib, PAGE));
 
-// =====================================================
-// DELETE STUDY MATERIAL
-// =====================================================
+        const counts = renderAll();
 
-const deleteStudyButtons =
-    document.querySelectorAll(
-        ".delete-study"
-    );
+        if (query) {
 
+            libs.forEach((lib) => {
 
-deleteStudyButtons.forEach(
-    button => {
+                const hasMatch = counts.get(lib) > 0;
 
-        button.addEventListener(
-            "click",
-            async function () {
+                lib.open = hasMatch;
 
-                const id =
-                    this.dataset.id;
-
-
-                const confirmed =
-                    confirm(
-                        "Delete this study material?"
-                    );
-
-
-                if (!confirmed) {
-
-                    return;
-
+                if (hasMatch) {
+                    lib.closest("details.sec").open = true;
                 }
 
+            });
 
-                try {
+            sections.forEach((section) => {
 
-                    const response =
-                       await fetch(
-                            `/docs/${id}/delete`,
-                            {
-                                method: "POST"
-                            }
-                        );
-
-
-                    const result =
-                        await response.json();
-
-
-                    if (!response.ok) {
-
-                        alert(
-                            result.message ||
-                            "Unable to delete study material."
-                        );
-
-                        return;
-
-                    }
-
-
-                    // Remove card from page
-                    this
-                        .closest(".study-material-card")
-                        .remove();
-
-
-                } catch (error) {
-
-                    console.error(error);
-
-                    alert(
-                        "An error occurred while deleting the study material."
-                    );
-
+                if (!section.querySelector("details.lib[open]")) {
+                    section.open = false;
                 }
 
-            }
-        );
+            });
+
+        } else if (saved) {
+
+            saved.forEach((open, details) => { details.open = open; });
+
+            saved = null;
+
+        }
 
     }
-);
+
+    let searchTimer = null;
+
+    searchInput.addEventListener("input", () => {
+
+        clearTimeout(searchTimer);
+
+        searchTimer = setTimeout(runSearch, 150);
+
+    });
+
+
+    // ---------- show more, open all, close all ----------
+
+    document.addEventListener("click", (event) => {
+
+        const more = event.target.closest(".more");
+
+        if (!more) {
+            return;
+        }
+
+        const lib = more.closest("details.lib");
+
+        showing.set(lib, showing.get(lib) + PAGE);
+
+        renderLib(lib);
+
+    });
+
+    $("openAll").addEventListener("click", () => {
+        sections.concat(libs).forEach((details) => { details.open = true; });
+    });
+
+    $("closeAll").addEventListener("click", () => {
+        sections.concat(libs).forEach((details) => { details.open = false; });
+    });
+
+
+    // ---------- jumping to a section (and coming back to one after a delete) ----------
+
+    function openFromHash() {
+
+        const id = window.location.hash.slice(1);
+
+        if (!id) {
+            return;
+        }
+
+        const target = document.getElementById(id);
+
+        if (!target) {
+            return;
+        }
+
+        // open the target and everything around it
+        for (let el = target; el; el = el.parentElement) {
+
+            if (el.tagName === "DETAILS") {
+                el.open = true;
+            }
+
+        }
+
+        target.scrollIntoView({ block: "start" });
+
+    }
+
+    window.addEventListener("hashchange", openFromHash);
+
+    document.querySelectorAll('.stat[href^="#"]').forEach((link) => {
+
+        link.addEventListener("click", (event) => {
+
+            event.preventDefault();
+
+            history.replaceState(null, "", link.getAttribute("href"));
+
+            openFromHash();
+
+        });
+
+    });
+
+
+    // ---------- messages ----------
+
+    const MESSAGES = {
+        "quiz-deleted": "Quiz deleted.",
+        "objective-uploaded": "Objective past question uploaded.",
+        "objective-updated": "Objective past question saved.",
+        "objective-deleted": "Objective past question deleted.",
+        "theory-uploaded": "Theory past question uploaded.",
+        "theory-updated": "Theory past question saved.",
+        "theory-deleted": "Theory past question deleted."
+    };
+
+    let bannerTimer = null;
+
+    function flash(text) {
+
+        banner.textContent = text;
+        banner.hidden = false;
+
+        clearTimeout(bannerTimer);
+
+        bannerTimer = setTimeout(() => { banner.hidden = true; }, 6000);
+
+    }
+
+    // only these fixed messages can ever appear (nothing from the address is shown as it is)
+    const done = new URLSearchParams(window.location.search).get("done");
+
+    if (done && MESSAGES[done]) {
+
+        flash(MESSAGES[done]);
+
+        history.replaceState(null, "", window.location.pathname + window.location.hash);
+
+    }
+
+
+    // ---------- delete a study material (no page reload) ----------
+
+    document.addEventListener("click", async (event) => {
+
+        const button = event.target.closest(".delete-study");
+
+        if (!button) {
+            return;
+        }
+
+        if (!confirm("Delete this study material?")) {
+            return;
+        }
+
+        button.disabled = true;
+
+        try {
+
+            const response = await fetch("/docs/" + button.dataset.id + "/delete", {
+                method: "POST",
+                credentials: "same-origin"
+            });
+
+            let result = {};
+
+            try {
+                result = await response.json();
+            } catch (e) {}
+
+            if (!response.ok) {
+                alert(result.message || "Unable to delete study material.");
+                button.disabled = false;
+                return;
+            }
+
+            button.closest(".item").remove();
+
+            renderAll();
+
+            flash("Study material deleted.");
+
+        } catch (error) {
+
+            console.error(error);
+
+            alert("An error occurred while deleting the study material.");
+
+            button.disabled = false;
+
+        }
+
+    });
+
+
+    renderAll();
+    openFromHash();
+
+})();
 
 </script>
-
-
-<script src="/js/script.js"></script>
 
 <%- include('partials/serviceworker') %>
 
 </body>
-
 </html>
