@@ -42,9 +42,9 @@
 .page-profile .mk-head { padding-right: 56px; }
 
 .prof-card {
-    max-width: 640px; margin: 0 auto; background: #fff; border-radius: 18px;
+    max-width: 640px; margin: 0 auto; background: #fff; border-radius: 0;
     padding: 20px 16px; text-align: center; box-shadow: 0 3px 15px rgba(0,0,0,.06);
-}
+    width: calc(100% + 36px); margin-left: -18px; box-sizing: border-box; }
 
 .prof-avatar { width: 96px; height: 96px; font-size: 84px; margin: 0 auto 10px; border: 3px solid #4169e1; }
 
@@ -132,6 +132,7 @@
     .page-profile .mk-head { display: none; }      /* the top bar already says "Profile" */
 
     .menu-fab { top: 11px; }
+    
 
 }
 
