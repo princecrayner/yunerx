@@ -124,11 +124,13 @@ body {
 
 .stories-section {
     background: white;
-    border-radius: 16px;
+    border-radius: 0px;
     padding: 16px;
     margin-bottom: 18px;
     box-shadow: 0 3px 15px rgba(0,0,0,0.06);
-}
+    width: calc(100% + 36px);
+    margin-left: -18px;
+}  
 
 .section-title {
     display: flex;
@@ -207,9 +209,11 @@ body {
     height: 56px;
     background: rgba(255,255,255,0.97);
     border-bottom: 1px solid #e7e7e7;
-    border-radius: 16px 16px 0 0;
+    border-radius: 0;
     box-shadow: 0 -3px 15px rgba(0,0,0,0.05);
     overflow: hidden;
+    width: calc(100% + 36px);
+    margin-left: -18px;
 }
 
 .chat-tab {
@@ -247,7 +251,7 @@ body {
 
 .chat-screen {
     display: none;
-    padding: 0 18px;
+    padding: 0 16px;
 }
 
 .chat-screen.active {
@@ -274,9 +278,11 @@ body {
 
 .conversation-section {
     background: white;
-    border-radius: 0 0 16px 16px;
+    border-radius: 0;
     overflow: hidden;
     box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+    width: calc(100% + 36px);
+    margin-left: -18px;
 }
 
 .conversation-header {
@@ -590,7 +596,8 @@ body {
 ========================================= */
 
 @media (max-width: 400px) {
-
+    
+    
     .chat-top {
         padding: 12px 12px 0;
     }
