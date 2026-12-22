@@ -8,6 +8,8 @@
     >
 
     <title>Users</title>
+    
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
 
     <link rel="stylesheet" href="/css/chats.css">
 
@@ -192,6 +194,21 @@
             }
 
         }
+         
+ .search-submit {
+    border: none;
+    background: transparent;
+    color: #666;
+    font-size: 22px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.search-submit:hover {
+    color: #4169e1;
+}
 
     </style>
 
@@ -203,14 +220,19 @@
 
 
 <form action="/users" method="GET" class="contacts-search">
-    <i class='bx bx-search'></i>
 
-    <input
-        type="text"
-        name="search"
-        placeholder="Search Yunerx users..."
-        value="<%= search || '' %>"
-    >
+   <input
+    type="text"
+    id="userSearch"
+    name="search"
+    placeholder="Search Yunerx users..."
+    value="<%= search || '' %>"
+   >
+
+    <button type="submit" class="search-submit">
+        <i class='bx bx-search'></i>
+    </button>
+
 </form>
 
 <div class="contacts-header">
@@ -219,51 +241,144 @@
         <p>Yunerx users you can chat with</p>
     </div>
 
-    <span class="contacts-count">
-        <%= users.length %>
+    <span class="contacts-count" id="usersCount">
+    <%= users.length %>
     </span>
 </div>
 
 
-<% if (users.length === 0) { %>
-
-    <div class="no-contacts">
-        <i class='bx bx-user-x'></i>
-        <h3>No users found</h3>
-        <p>Try searching for another username.</p>
-    </div>
-
-<% } %>
+<div id="usersResults">
 
 
-    <% users.forEach(user => { %>
+    <% if (users.length === 0) { %>
 
-        <div class="message">
+        <div class="no-contacts">
+            <i class='bx bx-user-x'></i>
+            <h3>No users found</h3>
+            <p>Try searching for another username.</p>
+        </div>
 
-            <div class="user-info">
+    <% } else { %>
 
-                <h3>
-                    <%= user.username %>
-                </h3>
+        <% users.forEach(user => { %>
 
-                <p>
-                    <%= user.phone ? "******" + user.phone.slice(-4) : "Yunerx User" %>
-                </p>
+            <div class="message">
+
+                <div class="user-info">
+                    <h3><%= user.username %></h3>
+
+                    <p>
+                        <%= user.phone ? "******" + user.phone.slice(-4) : "Yunerx User" %>
+                    </p>
+                </div>
+
+                <a
+                    href="/chat/<%= encodeURIComponent(user.username) %>"
+                    class="chat-button"
+                >
+                    Chat
+                </a>
 
             </div>
 
-            <a
-                href="/chat/<%= encodeURIComponent(user.username) %>"
-                class="chat-button"
-            >
-                Chat
-            </a>
+        <% }) %>
 
-        </div>
-
-    <% }) %>
+    <% } %>
 
 </div>
+
+
+   
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const searchInput = document.getElementById("userSearch");
+    const resultsContainer = document.getElementById("usersResults");
+    const usersCount = document.getElementById("usersCount");
+
+    let searchTimer;
+
+    searchInput.addEventListener("input", function () {
+
+        clearTimeout(searchTimer);
+
+        const search = searchInput.value.trim();
+
+        searchTimer = setTimeout(async function () {
+
+            try {
+
+                const response = await fetch(
+                    "/users/search?search=" + encodeURIComponent(search)
+                );
+
+                if (!response.ok) {
+                    throw new Error("Search request failed");
+                }
+
+                const data = await response.json();
+
+                resultsContainer.innerHTML = "";
+                usersCount.textContent = data.users.length;
+
+                if (data.users.length === 0) {
+
+                    resultsContainer.innerHTML = `
+                        <div class="no-contacts">
+                            <i class="bx bx-user-x"></i>
+                            <h3>No users found</h3>
+                            <p>Try searching for another username.</p>
+                        </div>
+                    `;
+
+                    return;
+                }
+
+                data.users.forEach(user => {
+
+                    const message = document.createElement("div");
+                    message.className = "message";
+
+                    const info = document.createElement("div");
+                    info.className = "user-info";
+
+                    const username = document.createElement("h3");
+                    username.textContent = user.username;
+
+                    const phone = document.createElement("p");
+                    phone.textContent = user.phone
+                        ? "******" + user.phone.slice(-4)
+                        : "Yunerx User";
+
+                    const chatButton = document.createElement("a");
+                    chatButton.className = "chat-button";
+                    chatButton.href = "/chat/" + encodeURIComponent(user.username);
+                    chatButton.textContent = "Chat";
+
+                    info.appendChild(username);
+                    info.appendChild(phone);
+
+                    message.appendChild(info);
+                    message.appendChild(chatButton);
+
+                    resultsContainer.appendChild(message);
+
+                });
+
+            } catch (error) {
+
+                console.error("Live search error:", error);
+
+                resultsContainer.textContent = "Unable to load users. Please try again.";
+
+            }
+
+        }, 300);
+
+    });
+
+});
+</script>
 
 <%- include('partials/serviceworker') %>
 

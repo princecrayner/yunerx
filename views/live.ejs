@@ -12,46 +12,486 @@
 
 <style>
 
-.start-card { max-width: 640px; background: #fff; border-radius: px; padding: 18px; box-shadow: 0 3px 15px rgba(0,0,0,.06); width: calc(100% + 36px); margin-left: -18px;}
-.start-card h3 { margin: 0 0 4px; font-size: 18px; }
-.start-card > p { margin: 0 0 12px; color: #667; font-size: 13px; }
+/* =========================================
+   YUNERX LIVE CLASSES
+   CLEAN, SIMPLE, NATIVE APP DESIGN
+========================================= */
 
-.start-card input {
-    width: 100%; padding: 12px 14px; margin-bottom: 12px;
-    border: 2px solid #e3e8f5; border-radius: 12px;
-    font-size: 16px; font-family: inherit; outline: none;
+* {
+    box-sizing: border-box;
 }
 
-.start-card input:focus { border-color: #4169e1; }
+body.page-market {
+    background: #fff;
+    color: #171717;
+}
 
-.btn-row { display: flex; gap: 10px; }
-.btn-row .mk-btn { flex: 1; }
+/* =========================================
+   PAGE
+========================================= */
 
-.when-box { margin-top: 14px; padding-top: 14px; border-top: 1px solid #eee; }
-.when-box label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
-.when-box .hint { margin: 10px 0 0; color: #778; font-size: 12px; line-height: 1.5; }
+.mk {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 12px 17px 120px;
+}
 
-.msg { margin: 10px 0 0; min-height: 18px; color: #c0392b; font-size: 14px; }
+/* =========================================
+   TOP HEADER
+========================================= */
 
-.row-title { display: flex; align-items: center; justify-content: space-between; max-width: 640px; }
-.refresh { border: none; background: none; color: #3557c7; font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit; }
+.page-top {
+    background: #fff;
+}
 
-.room-list { max-width: 640px; display: grid; gap: 12px; width: calc(99% + 36px); margin-left: -15px;}
+.page-top h1 {
+    font-size: 21px;
+    font-weight: 700;
+}
 
-.room-card { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 16px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
-.room-dot { width: 12px; height: 12px; flex: none; border-radius: 50%; background: #e11d48; box-shadow: 0 0 0 4px rgba(225,29,72,.15); }
-.room-dot.soon { background: #4169e1; box-shadow: 0 0 0 4px rgba(65,105,225,.15); }
+.mk-head {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin-bottom: 25px;
+}
 
-.room-info { min-width: 0; flex: 1; }
-.room-info b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.room-info small { color: #778; font-size: 12px; line-height: 1.5; }
+.mk-head h1 {
+    font-size: 23px;
+    font-weight: 700;
+    color: #171717;
+    margin: 0;
+}
 
-.room-actions { display: flex; flex-direction: column; gap: 6px; flex: none; }
-.room-actions .mk-btn { padding: 9px 14px; font-size: 14px; }
+.mk-back {
+    width: 38px;
+    height: 38px;
+    border: none;
+    border-radius: 50%;
+    background: #f1f5f2;
+    color: #168451;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
 
-.empty-rooms { max-width: 640px; text-align: center; padding: 30px 20px; color: #778; background: #fff; border-radius: 0; width: calc(100% + 36px); margin-left: -18px;}
-.empty-rooms i { font-size: 44px; color: #9aa4c4; display: block; margin-bottom: 6px; }
-.empty-rooms p { margin: 0; }
+/* =========================================
+   HOST A CLASS
+========================================= */
+
+.start-card {
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto 32px;
+    padding: 0 0 25px;
+    background: #fff;
+    border-radius: 0;
+    border: none;
+    border-bottom: 1px solid #e9e9e9;
+    box-shadow: none;
+}
+
+.start-card h3 {
+    font-size: 19px;
+    font-weight: 700;
+    color: #171717;
+    margin: 0 0 7px;
+}
+
+.start-card > p {
+    color: #777;
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 0 0 17px;
+}
+
+/* =========================================
+   INPUTS
+========================================= */
+
+.start-card input {
+    display: block;
+    width: 100%;
+    padding: 13px 14px;
+    margin-bottom: 13px;
+    border: 1px solid #dedede;
+    border-radius: 9px;
+    background: #fafafa;
+    color: #222;
+    font-family: inherit;
+    font-size: 15px;
+    outline: none;
+}
+
+.start-card input:focus {
+    border-color: #20a56b;
+    background: #fff;
+}
+
+.start-card input::placeholder {
+    color: #999;
+}
+
+/* =========================================
+   BUTTONS
+========================================= */
+
+.btn-row {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+}
+
+.btn-row .mk-btn {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    justify-content: center;
+}
+
+.mk .mk-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-family: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: .2s ease;
+}
+
+.mk .mk-btn:active {
+    opacity: .8;
+    transform: scale(.98);
+}
+
+.mk .mk-btn-blue {
+    background: #20a56b;
+    border: 1px solid #20a56b;
+    color: #fff;
+    border-radius: 8px;
+}
+
+.mk .mk-btn-light {
+    background: #f1f7f3;
+    border: 1px solid #dcebe1;
+    color: #168451;
+    border-radius: 8px;
+}
+
+.mk .mk-btn-red {
+    background: #fff;
+    border: 1px solid #f0dada;
+    color: #d93636;
+    border-radius: 8px;
+}
+
+/* =========================================
+   SCHEDULE AREA
+========================================= */
+
+.when-box {
+    margin-top: 18px;
+    padding-top: 17px;
+    border-top: 1px solid #eee;
+}
+
+.when-box label {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 9px;
+}
+
+.when-box input {
+    background: #fff;
+}
+
+.when-box .mk-btn-block {
+    width: 100%;
+    min-height: 44px;
+}
+
+.when-box .hint {
+    margin: 11px 0 0;
+    color: #888;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.msg {
+    margin: 10px 0 0;
+    min-height: 18px;
+    color: #c0392b;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* =========================================
+   SECTION HEADINGS
+========================================= */
+
+.row-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 640px;
+    width: 100%;
+    margin: 0 auto 12px;
+}
+
+.section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #171717;
+    margin: 30px 0 12px;
+}
+
+.row-title .section-title {
+    margin: 0;
+}
+
+.refresh {
+    border: none;
+    background: transparent;
+    color: #168451;
+    font-weight: 650;
+    font-size: 13px;
+    cursor: pointer;
+    font-family: inherit;
+    padding: 8px 0 8px 10px;
+}
+
+/* =========================================
+   CLASS LIST
+========================================= */
+
+.room-list {
+    width: 100%;
+    max-width: 640px;
+    display: block;
+    margin: 0 auto;
+}
+
+/* =========================================
+   INDIVIDUAL CLASS ROW
+========================================= */
+
+.room-card {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    width: 100%;
+    min-width: 0;
+    padding: 17px 2px;
+    background: #fff;
+    border: none;
+    border-bottom: 1px solid #e9e9e9;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* =========================================
+   CLASS STATUS
+========================================= */
+
+.room-dot {
+    width: 10px;
+    height: 10px;
+    flex: 0 0 10px;
+    border-radius: 50%;
+    background: #e11d48;
+    box-shadow: 0 0 0 3px rgba(225,29,72,.10);
+}
+
+.room-dot.soon {
+    background: #20a56b;
+    box-shadow: 0 0 0 3px rgba(32,165,107,.10);
+}
+
+/* =========================================
+   CLASS DETAILS
+========================================= */
+
+.room-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.room-info b {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    color: #171717;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 5px;
+}
+
+.room-info small {
+    display: block;
+    color: #777;
+    font-size: 12px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.room-info .when,
+.room-info .cd {
+    color: #168451;
+    font-weight: 600;
+}
+
+/* =========================================
+   CLASS ACTIONS
+========================================= */
+
+.room-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    flex: 0 0 auto;
+}
+
+.room-actions .mk-btn {
+    min-width: 65px;
+    padding: 9px 12px;
+    font-size: 13px;
+    white-space: nowrap;
+    text-align: center;
+}
+
+/* =========================================
+   EMPTY STATES
+========================================= */
+
+.empty-rooms {
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 27px 5px;
+    text-align: center;
+    color: #888;
+    background: #fff;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.empty-rooms i {
+    font-size: 38px;
+    color: #a5b5aa;
+    display: block;
+    margin-bottom: 9px;
+}
+
+.empty-rooms p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* =========================================
+   DISABLED BUTTONS
+========================================= */
+
+.mk button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+/* =========================================
+   SMALL PHONES
+========================================= */
+
+@media (max-width: 400px) {
+
+    .mk {
+        padding: 12px 13px 110px;
+    }
+
+    .mk-head h1 {
+        font-size: 21px;
+    }
+
+    .start-card h3 {
+        font-size: 18px;
+    }
+
+    .btn-row {
+        gap: 8px;
+    }
+
+    .btn-row .mk-btn {
+        font-size: 12px;
+        padding: 10px 6px;
+    }
+
+    .room-card {
+        gap: 10px;
+        padding: 15px 1px;
+    }
+
+    .room-info b {
+        font-size: 13px;
+    }
+
+    .room-info small {
+        font-size: 11px;
+    }
+
+    .room-actions .mk-btn {
+        min-width: 56px;
+        padding: 8px 9px;
+        font-size: 12px;
+    }
+
+    .section-title {
+        font-size: 17px;
+    }
+}
+
+/* =========================================
+   DESKTOP
+========================================= */
+
+@media (min-width: 768px) {
+
+    body.page-market {
+        background: #fff;
+    }
+
+    .mk {
+        padding: 25px 25px 50px;
+    }
+
+    .mk-head h1 {
+        font-size: 25px;
+    }
+
+    .start-card {
+        padding-bottom: 28px;
+    }
+
+    .room-card {
+        padding: 19px 3px;
+    }
+
+    .room-info b {
+        font-size: 16px;
+    }
+
+    .room-info small {
+        font-size: 13px;
+    }
+}
+
 
 </style>
 

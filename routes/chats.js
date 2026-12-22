@@ -302,7 +302,12 @@ router.post("/chat/:username/seen", async (req, res) => {
 });
 
 
+// =========================================
+// SEARCH YUNERX USERS
+// =========================================
+
 router.get("/users", async (req, res) => {
+
     try {
 
         if (!req.session.user) {
@@ -311,17 +316,24 @@ router.get("/users", async (req, res) => {
 
         const currentUser = req.session.user.username;
 
-        const search = req.query.search || "";
+        const search = (req.query.search || "").trim();
+
+        // Escape special regex characters
+        const safeSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
         const users = await User.find({
+
             username: {
                 $ne: currentUser,
-                $regex: search,
+                $regex: safeSearch,
                 $options: "i"
             }
-        }).sort({
-            username: 1
-        });
+
+        })
+        .select("username phone")
+        .sort({ username: 1 })
+        .limit(50)
+        .lean();
 
         res.render("users", {
             users,
@@ -331,10 +343,52 @@ router.get("/users", async (req, res) => {
 
     } catch (error) {
 
-        console.error("Contacts page error:", error);
+        console.error("Contacts search error:", error);
 
-        res.status(500).send("Unable to load contacts.");
+        res.status(500).send("Unable to search users.");
 
+    }
+
+});
+
+
+
+// =========================================
+// LIVE SEARCH YUNERX USERS
+// =========================================
+router.get("/users/search", async (req, res) => {
+    try {
+        if (!req.session.user) {
+            return res.status(401).json({
+                error: "Please log in."
+            });
+        }
+
+        const currentUser = req.session.user.username;
+        const search = (req.query.search || "").trim();
+
+        const safeSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+        const users = await User.find({
+            username: {
+                $ne: currentUser,
+                $regex: safeSearch,
+                $options: "i"
+            }
+        })
+        .select("username phone")
+        .sort({ username: 1 })
+        .limit(50)
+        .lean();
+
+        res.json({ users });
+
+    } catch (error) {
+        console.error("Live user search error:", error);
+
+        res.status(500).json({
+            error: "Unable to search users."
+        });
     }
 });
 

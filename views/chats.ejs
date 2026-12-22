@@ -17,6 +17,11 @@
    RESET + PAGE
 ========================================= */
 
+/* =========================================
+   YUNERX CHATS - WHATSAPP INSPIRED DESIGN
+   CSS ONLY
+========================================= */
+
 * {
     box-sizing: border-box;
     margin: 0;
@@ -25,41 +30,33 @@
 
 * {
     -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
     user-select: none;
-
-    -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
-
     outline: none;
 }
 
-
 input, textarea {
     -webkit-user-select: auto;
-    -moz-user-select: auto;
-    -ms-user-select: auto;
     user-select: auto;
 }
-
 
 html,
 body {
     width: 100%;
-    min-height: 100dvh;
+    min-height: 100%;
 }
 
 body {
     font-family: Arial, Helvetica, sans-serif;
-    background: #f5f7fb;
-    color: #222;
+    background: #fff;
+    color: #111;
 }
 
 .chat-page {
     width: 100%;
     min-height: 100dvh;
-    padding-bottom: 130px;      /* room for the global footer */
+    padding-bottom: 100px;
+    background: #fff;
 }
 
 .chat-main {
@@ -67,80 +64,89 @@ body {
     max-width: 900px;
     margin: 0 auto;
     overflow: hidden;
+    background: #fff;
 }
 
-
 /* =========================================
-   SHARED TOP AREA (always visible)
+   TOP HEADER
 ========================================= */
 
 .chat-top {
-    padding: 18px 18px 0;
+    padding: 15px 16px 0;
+    background: #fff;
 }
 
 .chat-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 15px;
-    margin-bottom: 20px;
+    gap: 12px;
+    margin-bottom: 18px;
 }
 
 .chat-header h1 {
-    font-size: 27px;
+    font-size: 25px;
     font-weight: 700;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
+    color: #111;
 }
 
 .chat-header p {
-    color: #777;
-    font-size: 14px;
+    color: #888;
+    font-size: 13px;
 }
+
+/* Contacts button */
 
 .contacts-button {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
-    padding: 8px 12px;
-    border-radius: 20px;
+    padding: 10px 14px;
+    border-radius: 30px;
     text-decoration: none;
-    background: #f1f3f5;
-    color: #222;
+    background: #20a56b;
+    color: #fff;
     font-size: 14px;
     font-weight: 600;
-    transition: 0.2s ease;
-}
-
-.contacts-button:hover {
-    background: #e2e6ea;
+    transition: .2s ease;
 }
 
 .contacts-button i {
-    font-size: 18px;
+    font-size: 20px;
 }
 
+.contacts-button:active {
+    transform: scale(.95);
+}
 
-/* ---------- stories ---------- */
+/* =========================================
+   STORIES
+========================================= */
 
 .stories-section {
-    background: white;
-    border-radius: 0px;
-    padding: 16px;
-    margin-bottom: 18px;
-    box-shadow: 0 3px 15px rgba(0,0,0,0.06);
-    width: calc(100% + 36px);
-    margin-left: -18px;
-}  
+    background: #fff;
+    border-radius: 0;
+    padding: 10px 0 17px;
+    margin-bottom: 12px;
+    width: 100%;
+    margin-left: 0;
+    box-shadow: none;
+    border-bottom: 1px solid #eee;
+}
 
 .section-title {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 14px;
+    margin-bottom: 13px;
 }
 
 .section-title h2 {
-    font-size: 18px;
+    font-size: 17px;
+    font-weight: 700;
+    color: #222;
 }
 
 .story-more,
@@ -148,15 +154,16 @@ body {
     border: none;
     background: transparent;
     cursor: pointer;
-    font-size: 23px;
+    font-size: 24px;
     color: #555;
 }
 
 .stories-container {
     display: flex;
-    gap: 12px;
+    gap: 13px;
     overflow-x: auto;
     scrollbar-width: none;
+    padding: 2px 0;
 }
 
 .stories-container::-webkit-scrollbar {
@@ -168,28 +175,38 @@ body {
 }
 
 .story {
-    flex: 0 0 72px;
+    flex: 0 0 68px;
     text-align: center;
     cursor: pointer;
 }
 
 .story-image {
-    width: 64px;
-    height: 64px;
+    width: 62px;
+    height: 62px;
     margin: 0 auto 7px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #e9edf7;
-    border: 3px solid #4169e1;
-    color: #4169e1;
+    background: #f2f2f2;
+    border: 2px solid #20a56b;
+    padding: 3px;
+    color: #20a56b;
     font-size: 25px;
+    overflow: hidden;
+}
+
+.story-image img,
+.story-image video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
 }
 
 .story span {
     display: block;
-    font-size: 12px;
+    font-size: 11px;
     color: #444;
     white-space: nowrap;
     overflow: hidden;
@@ -197,61 +214,79 @@ body {
 }
 
 .create-story .story-image {
-    border: 3px dashed #4169e1;
-    background: #f0f3ff;
+    border: 2px dashed #20a56b;
+    background: #effbf5;
 }
 
-
-/* ---------- Messages | Groups buttons ---------- */
+/* =========================================
+   MESSAGES / GROUPS NAVIGATION
+========================================= */
 
 .chat-tabs {
     display: flex;
-    height: 56px;
-    background: rgba(255,255,255,0.97);
-    border-bottom: 1px solid #e7e7e7;
+    gap: 9px;
+    height: auto;
+    background: #fff;
+    border: none;
     border-radius: 0;
-    box-shadow: 0 -3px 15px rgba(0,0,0,0.05);
-    overflow: hidden;
-    width: calc(100% + 36px);
-    margin-left: -18px;
+    box-shadow: none;
+    overflow-x: auto;
+    width: 100%;
+    margin-left: 0;
+    padding: 5px 0 17px;
+    scrollbar-width: none;
+}
+
+.chat-tabs::-webkit-scrollbar {
+    display: none;
 }
 
 .chat-tab {
-    flex: 1;
-    border: none;
-    background: transparent;
+    flex: 0 0 auto;
+    min-width: 105px;
+    height: 43px;
+    padding: 0 20px;
+    border: 1px solid #d8d8d8;
+    border-radius: 30px;
+    background: #fff;
     cursor: pointer;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    color: #888;
-    transition: 0.25s;
+    gap: 7px;
+    color: #666;
+    transition: .2s ease;
 }
 
 .chat-tab i {
-    font-size: 25px;
+    font-size: 19px;
 }
 
 .chat-tab span {
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 600;
 }
 
 .chat-tab.active {
-    color: #4169e1;
-    box-shadow: inset 0 -3px 0 #4169e1;     /* underline: delete this line if you don't want it */
+    color: #17683f;
+    background: #dcfce7;
+    border-color: #b5dfbf;
+    box-shadow: none;
 }
 
+.chat-tab:active {
+    transform: scale(.97);
+}
 
 /* =========================================
-   THE TWO LISTS (only one shows at a time)
+   CHAT LIST SCREENS
 ========================================= */
 
 .chat-screen {
     display: none;
-    padding: 0 16px;
+    padding: 0;
+    background: #fff;
 }
 
 .chat-screen.active {
@@ -259,42 +294,62 @@ body {
 }
 
 .messages-screen.active {
-    animation: slideFromLeft 0.25s ease both;
+    animation: slideFromLeft .2s ease both;
 }
 
 .groups-screen.active {
-    animation: slideFromRight 0.25s ease both;
+    animation: slideFromRight .2s ease both;
 }
 
 @keyframes slideFromLeft {
-    from { opacity: 0; transform: translateX(-35px); }
-    to   { opacity: 1; transform: translateX(0); }
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
 }
 
 @keyframes slideFromRight {
-    from { opacity: 0; transform: translateX(35px); }
-    to   { opacity: 1; transform: translateX(0); }
+    from {
+        opacity: 0;
+        transform: translateX(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
 }
 
+/* =========================================
+   CONVERSATION CONTAINER
+========================================= */
+
 .conversation-section {
-    background: white;
+    background: #fff;
     border-radius: 0;
     overflow: hidden;
-    box-shadow: 0 3px 15px rgba(0,0,0,0.06);
-    width: calc(100% + 36px);
-    margin-left: -18px;
+    box-shadow: none;
+    width: 100%;
+    margin-left: 0;
 }
 
 .conversation-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 16px;
+    padding: 13px 16px;
     border-bottom: 1px solid #eee;
 }
 
 .conversation-header h2 {
     font-size: 18px;
+    font-weight: 700;
+    color: #222;
 }
 
 .chat-search-bar {
@@ -304,12 +359,11 @@ body {
 
 .chat-search-bar input {
     width: 100%;
-    padding: 10px 14px;
-    border-radius: 20px;
+    padding: 12px 16px;
+    border-radius: 25px;
     border: none;
-    background: #f1f3f5;
+    background: #f2f3f5;
     font-size: 14px;
-    outline: none;
 }
 
 .no-chat-results {
@@ -320,19 +374,22 @@ body {
     font-size: 14px;
 }
 
-
-/* ---------- conversations ---------- */
+/* =========================================
+   INDIVIDUAL CHAT ROWS
+========================================= */
 
 .conversation {
     display: flex;
     align-items: center;
-    gap: 13px;
+    gap: 14px;
     padding: 14px 16px;
     cursor: pointer;
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid #e9e9e9;
     text-decoration: none;
     color: inherit;
-    transition: background 0.2s;
+    transition: background .2s;
+    min-height: 83px;
+    background: #fff;
 }
 
 .conversation:last-child {
@@ -340,25 +397,26 @@ body {
 }
 
 .conversation:hover {
-    background: #f7f8fc;
+    background: #f8faf9;
 }
 
 .conversation-avatar,
 .group-avatar {
     flex-shrink: 0;
-    width: 52px;
-    height: 52px;
+    width: 58px;
+    height: 58px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #e9edf7;
-    color: #4169e1;
-    font-size: 26px;
+    background: #e9f5ee;
+    color: #20a56b;
+    font-size: 28px;
+    overflow: hidden;
 }
 
 .group-avatar {
-    background: #eef1ff;
+    background: #e9f5ee;
 }
 
 .conversation-info {
@@ -369,32 +427,37 @@ body {
 .conversation-top {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 10px;
     margin-bottom: 5px;
 }
 
 .conversation-top strong {
     font-size: 15px;
+    font-weight: 700;
+    color: #111;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .conversation-top small {
-    color: #888;
-    font-size: 11px;
+    color: #20a56b;
+    font-size: 12px;
     white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .conversation-bottom {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
 }
 
 .conversation-bottom p {
     color: #777;
     font-size: 13px;
+    line-height: 1.4;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -404,53 +467,63 @@ body {
 .conversation-bottom i {
     color: #999;
     font-size: 17px;
+    flex-shrink: 0;
 }
 
 .conversation-bottom .seen {
-    color: #4169e1;
+    color: #20a56b;
 }
 
+/* Unread message badge */
+
 .unread-badge {
-    min-width: 21px;
-    height: 21px;
+    min-width: 22px;
+    height: 22px;
     padding: 0 6px;
-    border-radius: 50%;
-    background: #4169e1;
+    border-radius: 20px;
+    background: #20a56b;
     color: white;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 11px;
-    font-weight: bold;
+    font-weight: 700;
     flex-shrink: 0;
 }
 
-
-/* ---------- groups ---------- */
+/* =========================================
+   GROUPS
+========================================= */
 
 .create-group-btn {
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 8px 12px;
-    border-radius: 20px;
+    padding: 9px 14px;
+    border-radius: 25px;
     text-decoration: none;
-    background: #f1f3f5;
-    color: #222;
+    background: #e8f8ef;
+    color: #168451;
     font-size: 14px;
     font-weight: 600;
-    transition: 0.2s ease;
+    transition: .2s ease;
+}
+
+.create-group-btn i {
+    font-size: 19px;
 }
 
 .group-item {
     display: flex;
     align-items: center;
-    gap: 13px;
-    padding: 15px 16px;
+    gap: 14px;
+    padding: 14px 16px;
     text-decoration: none;
     color: inherit;
-    border-bottom: 1px solid #eee;
-    transition: 0.2s;
+    border-bottom: 1px solid #e9e9e9;
+    transition: .2s;
+    background: #fff;
+    min-height: 83px;
 }
 
 .group-item:last-child {
@@ -458,7 +531,7 @@ body {
 }
 
 .group-item:hover {
-    background: #f7f8fc;
+    background: #f8faf9;
 }
 
 .group-info {
@@ -468,7 +541,12 @@ body {
 
 .group-info h3 {
     font-size: 15px;
+    font-weight: 700;
+    color: #111;
     margin-bottom: 5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .group-info p {
@@ -481,19 +559,20 @@ body {
     color: #aaa;
 }
 
-
-/* ---------- empty states ---------- */
+/* =========================================
+   EMPTY STATES
+========================================= */
 
 .empty-chats,
 .empty-groups {
     text-align: center;
-    padding: 60px 25px;
+    padding: 65px 25px;
 }
 
 .empty-chats > i,
 .empty-groups > i {
     font-size: 55px;
-    color: #4169e1;
+    color: #20a56b;
     margin-bottom: 12px;
     display: block;
 }
@@ -519,21 +598,22 @@ body {
     align-items: center;
     gap: 6px;
     text-decoration: none;
-    background: #4169e1;
+    background: #20a56b;
     color: white;
-    padding: 11px 16px;
-    border-radius: 9px;
+    padding: 11px 17px;
+    border-radius: 25px;
     font-size: 14px;
 }
 
-
-/* ---------- delete-chat popup ---------- */
+/* =========================================
+   DELETE CHAT POPUP
+========================================= */
 
 .delete-message-overlay {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,0.5);
+    background: rgba(0,0,0,.5);
     align-items: center;
     justify-content: center;
     z-index: 2000;
@@ -590,20 +670,14 @@ body {
     color: white;
 }
 
-
 /* =========================================
    SMALL PHONES
 ========================================= */
 
 @media (max-width: 400px) {
-    
-    
+
     .chat-top {
         padding: 12px 12px 0;
-    }
-
-    .chat-screen {
-        padding: 0 12px;
     }
 
     .chat-header h1 {
@@ -614,29 +688,39 @@ body {
         font-size: 12px;
     }
 
-    .create-group-btn span {
-        display: none;
+    .conversation {
+        gap: 11px;
+        padding: 13px 12px;
+        min-height: 78px;
+    }
+
+    .conversation-avatar,
+    .group-avatar {
+        width: 54px;
+        height: 54px;
+    }
+
+    .conversation-top strong {
+        font-size: 14px;
+    }
+
+    .conversation-bottom p {
+        font-size: 12px;
     }
 
     .create-group-btn {
-        width: 42px;
-        height: 42px;
-        padding: 0;
-        border-radius: 50%;
-        justify-content: center;
+        padding: 9px 11px;
     }
-
 }
 
-
 /* =========================================
-   DESKTOP: the global footer is a 220px sidebar on the left
+   DESKTOP
 ========================================= */
 
 @media (min-width: 768px) {
 
     body {
-        background: #eef1f7;
+        background: #f5f7f9;
     }
 
     .chat-page {
@@ -650,13 +734,14 @@ body {
     }
 
     .chat-main {
-        width: min(700px, 100%);
-        height: calc(100vh - 50px);
+        width: min(750px, 100%);
+        min-height: calc(100vh - 50px);
         display: flex;
         flex-direction: column;
-        background: white;
-        border-radius: 18px;
-        box-shadow: 0 10px 35px rgba(0,0,0,0.10);
+        background: #fff;
+        border-radius: 15px;
+        box-shadow: 0 5px 25px rgba(0,0,0,.06);
+        overflow: hidden;
     }
 
     .chat-top {
@@ -674,6 +759,11 @@ body {
         overflow-y: auto;
     }
 
+    .conversation,
+    .group-item {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
 }
 
 </style>
