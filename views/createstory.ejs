@@ -1,12 +1,12 @@
+
 <!DOCTYPE html>
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Create Story</title>
-<link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+<link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
 
 <style>
-
 * {
     box-sizing: border-box;
     margin: 0;
@@ -14,133 +14,356 @@
 }
 
 body {
-    background: #f5f7fb;
-    color: #1a1a1a;
+    background: #f7f8fa;
+    color: #202c33;
     font-family: Arial, Helvetica, sans-serif;
+    min-height: 100vh;
 }
 
+/* Main page */
 .chat-container {
     width: 100%;
-    max-width: 500px;
+    max-width: 620px;
     margin: 0 auto;
-    padding: 20px;
+    padding: 20px 18px 40px;
 }
 
+/* Header */
 .story-header {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 24px;
+    gap: 16px;
+    margin-bottom: 30px;
+    padding: 8px 0 18px;
+    border-bottom: 1px solid #e9edef;
 }
 
 .back-btn {
-    width: 40px;
-    height: 40px;
+    width: 42px;
+    height: 42px;
     border-radius: 50%;
-    background: white;
-    color: #1a1a1a;
+    background: #edf1f2;
+    color: #202c33;
     display: flex;
     align-items: center;
     justify-content: center;
     text-decoration: none;
-    font-size: 20px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    font-size: 22px;
+    transition: .2s;
+}
+
+.back-btn:active {
+    transform: scale(.94);
 }
 
 .story-header h1 {
-    font-size: 20px;
-    font-weight: 600;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -.4px;
 }
 
+.header-subtitle {
+    font-size: 13px;
+    color: #667781;
+    margin-top: 4px;
+}
+
+/* Editor */
 .story-card {
-    background: white;
-    border-radius: 14px;
-    padding: 24px;
-    box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+    background: ;
+    border-radius: 18px;
+    padding: 22px;
+    border: 1px  #edf0f2;
 }
 
-.story-card textarea {
-    width: 100%;
-    min-height: 120px;
-    border: 1px solid #eee;
-    background: #f5f7fb;
-    border-radius: 10px;
-    padding: 14px;
-    font-size: 15px;
-    outline: none;
-    resize: vertical;
-    font-family: inherit;
+/* Profile-style heading */
+.editor-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     margin-bottom: 20px;
 }
 
-.story-card textarea:focus {
-    border-color: #4169e1;
+.editor-icon {
+    width: 43px;
+    height: 43px;
+    border-radius: 50%;
+    background: #e7f8ef;
+    color: #008f55;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 23px;
 }
 
-.story-card button {
+.editor-heading h3 {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.editor-heading p {
+    color: #86949b;
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+/* Text area */
+.story-card textarea {
     width: 100%;
-    height: 48px;
+    min-height: 190px;
+    border: 1px solid #e6eaed;
+    background: #f8fafb;
+    border-radius: 13px;
+    padding: 19px;
+    font-size: 17px;
+    line-height: 1.6;
+    outline: none;
+    resize: vertical;
+    font-family: inherit;
+    color: #202c33;
+    transition: .2s;
+    display: block;
+}
+
+.story-card textarea::placeholder {
+    color: #a2adb3;
+}
+
+.story-card textarea:focus {
+    border-color: #25a56a;
+    background: #fff;
+}
+
+/* Media upload section */
+.upload-section {
+    margin-top: 22px;
+}
+
+.upload-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: #34434a;
+}
+
+.upload-box {
+    width: 100%;
+    min-height: 105px;
+    border: 1.5px dashed #cbd8d2;
+    border-radius: 13px;
+    background: #f8fcf9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 7px;
+    cursor: pointer;
+    color: #008f55;
+    transition: .2s;
+    text-align: center;
+    padding: 15px;
+}
+
+.upload-box:active {
+    background: #eaf8ef;
+}
+
+.upload-box i {
+    font-size: 29px;
+}
+
+.upload-box strong {
+    font-size: 14px;
+}
+
+.upload-box span {
+    font-size: 12px;
+    color: #84918a;
+}
+
+#media {
+    display: none;
+}
+
+/* Selected file name */
+.file-name {
+    display: none;
+    margin-top: 10px;
+    padding: 11px 13px;
+    background: #edf8f1;
+    border-radius: 9px;
+    color: #087b4b;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+/* Bottom information */
+.story-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 22px;
+    color: #849198;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.story-info i {
+    font-size: 17px;
+    color: #25a56a;
+}
+
+/* Post button */
+.story-card button {
+    width: 32%;
+    height: 45px;
     border: none;
-    background: #4169e1;
+    background: #008f55;
     color: white;
     font-size: 15px;
-    font-weight: 600;
-    border-radius: 10px;
+    font-weight: 700;
+    border-radius: 30px;
     cursor: pointer;
+    margin-top: 20px;
+    display: flex;
+    margin-left: auto;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    transition: .2s;
 }
 
 .story-card button:hover {
-    background: #3557c7;
+    background: #007b49;
 }
 
-</style>
+.story-card button:active {
+    transform: scale(.98);
+}
 
+/* Desktop */
+@media (min-width: 768px) {
+    .chat-container {
+        padding-top: 35px;
+    }
+
+    .story-card {
+        padding: 28px;
+    }
+}
+
+/* Small phones */
+@media (max-width: 380px) {
+    .chat-container {
+        padding: 14px 12px 30px;
+    }
+
+    .story-card {
+        padding: 17px;
+    }
+
+    .story-card textarea {
+        min-height: 160px;
+        font-size: 15px;
+    }
+
+    .story-header h1 {
+        font-size: 19px;
+    }
+}
+</style>
 </head>
+
 <body>
 
 <div class="chat-container">
 
     <div class="story-header">
         <a href="/chats" class="back-btn">
-            <i class='bx bx-arrow-back'></i>
+            <i class="bx bx-arrow-back"></i>
         </a>
-        <h1>Post a Story</h1>
+
+        <div>
+            <h1>Post a Story</h1>
+            <p class="header-subtitle">Share a moment with your contacts</p>
+        </div>
     </div>
 
     <div class="story-card">
 
-       <form
-    action="/createstory"
-    method="POST"
-    enctype="multipart/form-data"
->
+        <form
+            action="/createstory"
+            method="POST"
+            enctype="multipart/form-data"
+        >
 
-    <textarea
-        name="text"
-        placeholder="What's on your mind? (optional if adding a photo/video)"
-    ></textarea>
+            <div class="editor-heading">
+                <div class="editor-icon">
+                    <i class="bx bx-edit-alt"></i>
+                </div>
 
-    <label for="media" style="display:block; margin-bottom:12px; font-size:14px; color:#4169e1; font-weight:600; cursor:pointer;">
-        <i class='bx bx-image-add'></i>
-        Add photo or video (optional)
-    </label>
+                <div>
+                    <h3>Create your status</h3>
+                    <p>What's happening today?</p>
+                </div>
+            </div>
 
-    <input
-        type="file"
-        id="media"
-        name="media"
-        accept="image/*,video/*"
-        style="margin-bottom:20px; width:100%;"
-    >
+            <textarea
+                name="text"
+                placeholder="Write something to share with your friends..."
+            ></textarea>
 
-    <button type="submit">Post Story</button>
+            <div class="upload-section">
 
-</form>
+                <p class="upload-title">Add to your status</p>
+
+                <label for="media" class="upload-box">
+                    <i class="bx bx-image-add"></i>
+                    <strong>Add photo or video</strong>
+                    <span>Choose a photo or video from your device</span>
+                </label>
+
+                <input
+                    type="file"
+                    id="media"
+                    name="media"
+                    accept="image/*,video/*"
+                >
+
+                <div class="file-name" id="fileName"></div>
+
+            </div>
+
+            <div class="story-info">
+                <i class="bx bx-lock-alt"></i>
+                <span>Your status will be shared with your contacts.</span>
+            </div>
+
+            <button type="submit">
+                <i class="bx bx-send"></i>
+                Post Story
+            </button>
+
+        </form>
 
     </div>
 
 </div>
 
+<script>
+const mediaInput = document.getElementById("media");
+const fileName = document.getElementById("fileName");
+
+mediaInput.addEventListener("change", function () {
+    if (this.files.length > 0) {
+        fileName.textContent = "Selected: " + this.files[0].name;
+        fileName.style.display = "block";
+    } else {
+        fileName.textContent = "";
+        fileName.style.display = "none";
+    }
+});
+</script>
 
 <%- include('partials/serviceworker') %>
 
