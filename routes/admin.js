@@ -10,7 +10,6 @@ const helpers = require("../utils/marketHelpers");
 
 
 const Question = require("../models/Question");
-const Document = require("../models/Document");
 const PDF = require("../models/PDF");
 
 const ObjectivePDF = require("../models/ObjectivePDF");
@@ -33,9 +32,6 @@ router.get("/", async (req, res) => {
             uploadedAt: -1
         });
 
-        const docs = await Document.find().sort({
-            uploadedAt: -1
-        });
 
         const objectivePDFs = await ObjectivePDF.find().sort({
             uploadedAt: -1
@@ -66,13 +62,19 @@ router.get("/", async (req, res) => {
 
         const openReports = await Report.countDocuments({ status: "open" });
 
+        //Shows csv upload error and success message
+        const csvUploadNotice = req.session.csvUploadNotice || null;
+
+        // Clear the message after reading it
+        delete req.session.csvUploadNotice;
+
         res.render("admin", {
 
-            pdfs,
-            docs,
-            objectivePDFs,
-            quizzes,
-            openReports
+          pdfs,
+          objectivePDFs,
+          quizzes,
+          openReports,
+          csvUploadNotice
 
         });
 

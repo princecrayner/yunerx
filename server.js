@@ -2,7 +2,6 @@ require("dotenv").config();
 
 const csvRoutes = require('./routes/csv');
 const objectiveRoutes = require("./routes/objective");
-const docsRoutes = require("./routes/docs");
 const User = require("./models/User");
 const pdfRoutes = require("./routes/pdfs");
 const liveChat = require("./sockets/liveChat");
@@ -28,7 +27,6 @@ const { Server } = require("socket.io");
 const authRoutes = require("./routes/auth");
 const chatRoutes = require("./routes/chats");
 const marketRoutes = require("./routes/market");
-const challengeRoutes = require("./routes/challenge");
 const liveRoutes = require("./routes/live");
 
 const session = require("express-session");
@@ -98,13 +96,9 @@ io.engine.use(sessionMiddleware);
 
 app.use("/admin", requireAdmin);
 app.use("/admin", adminRoutes);
-app.use("/docs", docsRoutes);
 app.use("/", pdfRoutes);
 app.use("/", authRoutes);
-// Old video links now lead to the market
 app.get(["/videos", "/uploadvideos", "/uploadvideo"], (req, res) => res.redirect("/market"));
-app.get(["/watch/:id", "/shorts/:id"], (req, res) => res.redirect("/market"));
-app.use("/", challengeRoutes);
 app.use("/", chatRoutes);
 app.use("/", marketRoutes);
 app.use("/", liveRoutes);
@@ -328,76 +322,6 @@ server.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
 });
 
-
-
-app.get("/objective", async (req, res) => {
-    const questions = await Question.aggregate([
-        { $match: { type: "objective" } },
-        { $sample: { size: 1 } }
-    ]);
-
-    if (!questions.length) {
-        return res.send("No questions available");
-    }
-
-    res.render("objective", {
-        question: questions[0],
-        index: 0,
-        total: 1
-    });
-});
-
-
-
-app.get("/objective/category/:name", async (req, res) => {
-    const questions = await Question.aggregate([
-        { $match: { type: "objective", category: req.params.name } },
-        { $sample: { size: 1 } }
-    ]);
-
-    if (!questions.length) {
-        return res.send("No questions in this category");
-    }
-
-    res.render("objective", {
-        question: questions[0],
-        index: 0,
-        total: 1
-    });
-});
-
-
-
-app.get("/quiz/:objectivequizes", async (req, res) => {
-
-    const questions = await Question.find({
-        category: req.params.subject
-    });
-
-    if (!questions.length) {
-        return res.send("No quizes available for this subject");
-    }
-
-    res.render("objective", {
-        question: questions[0],
-        index: 0,
-        total: questions.length
-    });
-
-});
-
-
-app.get("/theory/:subject", async (req, res) => {
-
-    const questions = await Question.find({
-        category: req.params.subject
-    });
-
-    res.render("theory", {
-        questions
-    });
-
-});
 
 
 io.on("connection", (socket) => {

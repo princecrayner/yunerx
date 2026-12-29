@@ -7,20 +7,6 @@ const csvUpload = require('../middleware/csvUpload');
 const Question = require('../models/Question');
 
 
-// =====================================================
-// SHOW CSV UPLOAD PAGE
-// =====================================================
-
-router.get('/upload-csv', (req, res) => {
-
-    res.render('upload-csv', {
-        error: null,
-        errors: [],
-        success: null,
-        count: 0
-    });
-
-});
 
 
 // =====================================================
@@ -32,9 +18,38 @@ router.post(
 
     csvUpload.single('csvFile'),
 
-    async (req, res) => {
+   async (req, res) => {
 
-        try {
+    // Send all CSV upload messages back to the admin dashboard
+    const originalRender = res.render.bind(res);
+
+    res.render = (view, options = {}) => {
+
+        if (view !== 'upload-csv') {
+            return originalRender(view, options);
+        }
+
+        req.session.csvUploadNotice = {
+            error: options.error || null,
+            errors: options.errors || [],
+            success: options.success || null,
+            count: options.count || 0
+        };
+
+        return req.session.save((err) => {
+
+            if (err) {
+                console.error('CSV session save error:', err);
+                return res.status(500).send('Could not save CSV upload result.');
+            }
+
+            return res.redirect(302, '/admin');
+
+        });
+
+    };
+
+            try {
 
             // =================================================
             // 1. CHECK FILE

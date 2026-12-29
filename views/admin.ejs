@@ -2,7 +2,6 @@
     const quizList = quizzes || [];
     const objectiveList = objectivePDFs || [];
     const theoryList = pdfs || [];
-    const studyList = docs || [];
 
     const totalQuestions = quizList.reduce(function (sum, quiz) { return sum + (quiz.questionCount || 0); }, 0);
 
@@ -161,11 +160,6 @@ details.lib > summary { font-size: 15px; font-weight: 700; padding: 4px 0; }
             <span>Theory PDFs</span>
         </a>
 
-        <a class="stat" href="#sec-study">
-            <b data-stat="study"><%= studyList.length %></b>
-            <span>Study materials</span>
-        </a>
-
         <a class="stat <%= reportCount ? 'warn' : '' %>" href="/admin/reports">
             <b><%= reportCount %></b>
             <span>🚩 Open reports</span>
@@ -197,6 +191,47 @@ details.lib > summary { font-size: 15px; font-weight: 700; padding: 4px 0; }
         <div class="sec-body">
 
             <h3>Upload a quiz</h3>
+            
+    <!-- =====================================================
+        Displaying csv upload error and succes message
+    ===================================================== -->
+    
+    <% if (typeof csvUploadNotice !== 'undefined' && csvUploadNotice) { %>
+
+    <% if (csvUploadNotice.success) { %>
+        <div style="
+            padding: 12px;
+            margin-bottom: 15px;
+            background: #e8f8ee;
+            color: #187a3d;
+            border-radius: 8px;
+        ">
+            <strong><%= csvUploadNotice.success %></strong>
+        </div>
+    <% } %>
+
+    <% if (csvUploadNotice.error) { %>
+        <div style="
+            padding: 12px;
+            margin-bottom: 15px;
+            background: #fff0f0;
+            color: #c62828;
+            border-radius: 8px;
+        ">
+            <strong><%= csvUploadNotice.error %></strong>
+
+            <% if (csvUploadNotice.errors && csvUploadNotice.errors.length) { %>
+                <ul>
+                    <% csvUploadNotice.errors.forEach(error => { %>
+                        <li><%= error %></li>
+                    <% }); %>
+                </ul>
+            <% } %>
+        </div>
+    <% } %>
+
+<% } %>
+                      
 
             <form class="form" action="/admin/upload-csv" method="POST" enctype="multipart/form-data">
 
@@ -409,73 +444,6 @@ fill,Mathematics,7 + 8 = ______,15|fifteen,</code>
                                       onsubmit="return confirm('Delete this theory past question?');">
                                     <button type="submit" class="act danger">🗑 Delete</button>
                                 </form>
-
-                            </div>
-
-                        </li>
-
-                    <% }) %>
-
-                </ul>
-
-                <p class="empty" hidden></p>
-                <button type="button" class="more" hidden></button>
-
-            </details>
-
-        </div>
-
-    </details>
-
-
-    <!-- =====================================================
-         4. STUDY MATERIALS
-    ===================================================== -->
-
-    <details class="sec" id="sec-study">
-
-        <summary>📚 Study materials <span class="count" data-count="study"><%= studyList.length %></span></summary>
-
-        <div class="sec-body">
-
-            <h3>Upload a PDF</h3>
-
-            <form class="form" id="uploadForm" action="/docs/upload" method="POST" enctype="multipart/form-data">
-
-                <label>Name
-                    <input type="text" id="pdfName" name="name" placeholder="Study material name" required>
-                </label>
-
-                <label>PDF file
-                    <input type="file" id="pdfFile" name="pdf" accept=".pdf,application/pdf" required>
-                </label>
-
-                <button type="submit" class="primary">Upload study material</button>
-
-            </form>
-
-            <details class="lib" id="lib-study" data-lib="study">
-
-                <summary>📂 Library <span class="count" data-count="study"><%= studyList.length %></span></summary>
-
-                <ul class="list">
-
-                    <% studyList.forEach(function (doc) { %>
-
-                        <li class="item" data-search="<%= (doc.name || '').toLowerCase() %>">
-
-                            <div class="item-main">
-                                <b><%= doc.name %></b>
-                                <small>Uploaded <%= day(doc.uploadedAt) %></small>
-                            </div>
-
-                            <div class="item-actions">
-
-                                <a class="act" href="<%= doc.pdfUrl %>" target="_blank" rel="noopener">Preview</a>
-
-                                <a class="act" href="/docs/edit/<%= doc._id %>">✏ Edit</a>
-
-                                <button type="button" class="act danger delete-study" data-id="<%= doc._id %>">🗑 Delete</button>
 
                             </div>
 
